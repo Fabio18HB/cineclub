@@ -221,3 +221,19 @@ html{scroll-padding-top:1rem}body{line-height:1.6}button,input,select,textarea{l
 
 /* Horizontal touch gestures belong to the carousel; page scroll and pinch zoom stay native. */
 .cinema-slides{touch-action:pan-y pinch-zoom}
+
+/* Preserve the uploaded profile banner's proportions instead of cropping it to a minimum height. */
+.profile-cover:has(.profile-banner-image){display:block;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;padding:0}
+.profile-cover .profile-banner-image{position:static;inset:auto;width:100%;height:auto;object-fit:contain}
+.friend-profile-banner{width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto}
+.friend-profile-banner img{display:block;width:100%;height:auto;object-fit:contain}
+.profile-cover,.profile-heading,.monthly-ranking{max-width:100%;min-width:0}
+.profile-heading{flex-wrap:wrap}
+.profile-heading>div{flex:1 1 12rem;min-width:0;overflow-wrap:anywhere}
+.profile-heading h1,.profile-heading p,.ranking-movie strong{overflow-wrap:anywhere}
+.ranking-movie>span{min-width:0}.ranking-movie img{flex-shrink:0}
+.ranking-controls{flex-wrap:wrap;max-width:100%}
+.main-wrap{min-width:0}
+html,body{overflow-x:hidden;overflow-x:clip}
+.cinema-hero .rank-inline{align-self:flex-start;margin-top:12px}
+@media(max-width:48rem){.profile-heading{gap:12px}.profile-heading>.secondary{max-width:100%}.profile-cover:has(.profile-banner-image){min-height:0}.monthly-ranking .section-heading>.secondary{max-width:100%;white-space:normal}}
