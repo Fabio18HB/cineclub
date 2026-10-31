@@ -237,3 +237,11 @@ html{scroll-padding-top:1rem}body{line-height:1.6}button,input,select,textarea{l
 html,body{overflow-x:hidden;overflow-x:clip}
 .cinema-hero .rank-inline{align-self:flex-start;margin-top:12px}
 @media(max-width:48rem){.profile-heading{gap:12px}.profile-heading>.secondary{max-width:100%}.profile-cover:has(.profile-banner-image){min-height:0}.monthly-ranking .section-heading>.secondary{max-width:100%;white-space:normal}}
+
+/* Fill nearby whole rows with real movie cards at each available width. */
+.filled-movie-grid{--movie-min-width:10;grid-template-columns:repeat(var(--filled-columns),minmax(0,1fr))}
+.filled-movie-grid.size-1{--movie-min-width:13;grid-template-columns:repeat(var(--filled-columns),minmax(0,1fr))}
+.filled-movie-grid.size-2{--movie-min-width:16;grid-template-columns:repeat(var(--filled-columns),minmax(0,1fr))}
+.filled-movie-grid>.movie-card{max-width:none;width:100%}
+.filled-movie-grid>.notice,.filled-movie-grid>.loading-status{grid-column:1/-1}
+@media(max-width:600px){.filled-movie-grid{--movie-min-width:7.5}.filled-movie-grid.size-1{--movie-min-width:10}.filled-movie-grid.size-2{--movie-min-width:14}}
