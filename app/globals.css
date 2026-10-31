@@ -252,3 +252,11 @@ html,body{overflow-x:hidden;overflow-x:clip}
 .main-wrap:before{background-image:linear-gradient(var(--painted-night-shade),var(--painted-night-shade)),var(--painted-night-image);background-size:cover;background-position:center;background-repeat:no-repeat;opacity:1}
 .social-screen-body,.friend-profile-content,.conversation-messages{background-image:linear-gradient(var(--painted-night-shade),var(--painted-night-shade)),var(--painted-night-image);background-size:cover;background-position:center;background-attachment:scroll}
 @media(max-width:48rem){:root{--painted-night-image:url('/painted-night-mobile.webp')}}
+/* The navigation shares the painted sky, softened to keep every destination legible. */
+.sidebar{background-color:var(--sidebar);background-image:linear-gradient(180deg,rgba(8,24,39,.76),rgba(8,24,39,.9)),var(--painted-night-image);background-size:cover;background-position:center,left center;background-repeat:no-repeat;border-right-color:#77cae145}
+.sidebar .nav-label{color:#c7dfe9}
+.sidebar nav button:not(.active):hover{background:#19384de6}
+.sidebar nav button.active{box-shadow:inset 3px 0 0 var(--palette-gold)}
+:root[data-theme=light] .sidebar{background-image:linear-gradient(180deg,rgba(244,249,251,.91),rgba(244,249,251,.97)),var(--painted-night-image);border-right-color:var(--line)}
+:root[data-theme=light] .sidebar .nav-label{color:#36596f}
+:root[data-theme=light] .sidebar nav button:not(.active):hover{background:#dfedf5}
