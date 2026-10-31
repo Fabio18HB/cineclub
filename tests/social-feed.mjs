@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {buildSocialFeed,socialMovie} from '../supabase/functions/cineclub-api/social-feed.js';
+const person={id:'friend',name:'Pessoa amiga',email:'should-not-leak@test',bio:'Cinema'};
+const movie=(id,title)=>({id,title,poster:'/poster.jpg',original:title,overview:'PRIVATE EXTRA'});
+const row=(id,kind,data,owner='friend',room='')=>({id,kind,data,owner,room,created:Number(id.replace(/\D/g,''))||1});
+const mark=(id,type,m)=>row(id,'mark',{type,movie:m});
+const own=[mark('o1','watch',movie(1,'Comum'))].map(r=>({...r,owner:'viewer'}));
+const privateWatch=mark('m2','watch',movie(2,'SEGREDO DA LISTA'));
+let peer=[mark('m1','favorite',movie(1,'Comum')),privateWatch,row('p','my-ranking',{movies:[movie(3,'RANKING PRIVADO')]}),row('r','review',{movie:1,text:'COMENTARIO PRIVADO',rating:5})];
+const build=()=>buildSocialFeed({viewer:'viewer',ownRecords:own,friendData:[{person,records:peer}]});
+let result=build();assert.equal(result.activity.length,1);assert(!JSON.stringify(result).includes('SEGREDO'));assert(!JSON.stringify(result).includes('PRIVADO'));assert(!JSON.stringify(result).includes(person.email));assert(!JSON.stringify(result).includes('PRIVATE EXTRA'));
+peer.push(row('settings','social-preferences',{activity:true,watchlist:true,ranking:true,reviews:true}));peer.push(mark('m3','watch',movie(1,'Comum')));result=build();assert.equal(result.common.length,0);assert.equal(result.rankings.length,1);assert.equal(result.activity.find(r=>r.kind==='review').text,'COMENTARIO PRIVADO');
+own.push(row('self','social-preferences',{activity:true,watchlist:true,ranking:false,reviews:false},'viewer'));result=build();assert.equal(result.common.length,1);assert.equal(result.common[0].movie.id,1);assert(!JSON.stringify(result.common).includes('SEGREDO'));
+own.push(row('room','room',{private:true,people:['viewer','friend']},'viewer'));own.push(row('rec','message',{recommendation:true,movie:movie(1,'Comum'),note:'Veja!',text:'Direct'},'friend','room'));own.push(row('normal','message',{text:'NÃO COMPARTILHAR'},'friend','room'));own.push(row('group','room',{private:false,people:['viewer','friend']},'viewer'));own.push(row('gr','message',{recommendation:true,movie:movie(9,'GROUP PRIVATE')},'friend','group'));
+result=build();assert.equal(result.recommendations.length,1);assert.equal(result.recommendations[0].text,'Veja!');assert(!JSON.stringify(result).includes('NÃO COMPARTILHAR'));assert(!JSON.stringify(result).includes('GROUP PRIVATE'));
+const legacyRank=buildSocialFeed({viewer:'viewer',ownRecords:own,friendData:[{person,records:[row('settings','social-preferences',{ranking:true}),row('old','monthly-ranking',{movies:[movie(8,'Legado')]} )]}]});assert.equal(legacyRank.rankings[0].movies[0].id,8);
+assert.equal(socialMovie({id:-1,title:'invalid'}),null);assert.equal(socialMovie({id:2,title:'valid',poster:'https://untrusted.test/image.jpg'}).poster,'');
+console.log('PASS: activity scope, mutual consent, no watchlist/ranking/review leaks, private recommendations, safe movie metadata and no emails.');

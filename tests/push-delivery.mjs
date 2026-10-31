@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+let active=0,max=0,opts=[],ops=[],pending=[];
+globalThis.__pushServer={new:async()=>({subscribe:()=>({pushTextMessage:async(_payload,options)=>{opts.push(options);active++;max=Math.max(max,active);await new Promise(r=>pending.push(r));active--;}})})};
+const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+const vapid={publicKey:await crypto.subtle.exportKey('jwk',keys.publicKey),privateKey:await crypto.subtle.exportKey('jwk',keys.privateKey)};
+const sub={endpoint:'https://fcm.googleapis.com/fcm/send/a',keys:{p256dh:Buffer.alloc(65,1).toString('base64url'),auth:Buffer.alloc(16,1).toString('base64url')}};
+const jobs=[{id:1,payload:{url:'/?chat=room'},devices:[sub,sub]},{id:2,payload:{url:'/'},devices:[sub]}];
+const DB={rpc:async(_,p)=>{ops.push(p.operation);if(p.operation==='config')return {vapid};if(p.operation==='claim')return jobs;return {}}};
+let source=readFileSync('supabase/functions/cineclub-api/push.ts','utf8').replace("import {ApplicationServer} from 'jsr:@negrel/webpush@0.5.0';","const ApplicationServer=globalThis.__pushServer;").replace("'./push-validation.js'",JSON.stringify(new URL('../supabase/functions/cineclub-api/push-validation.js',import.meta.url).href));
+source=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+const {createPush}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const push=createPush(DB,{});await push.warm();const task=push.flush();await new Promise(r=>setImmediate(r));assert.equal(max,3,'recipients must be dispatched concurrently');assert.equal(opts.filter(o=>o.urgency==='high').length,2);for(const done of pending)done();const result=await task;assert.equal(result.delivered,3);assert.equal(ops.filter(o=>o==='ack').length,2);
+const again=createPush(DB,{});await again.warm();assert.equal(ops.filter(o=>o==='config').length,1,'reuse prepared Web Push keys');
+console.log('PASS: immediate parallel dispatch, high urgency for chat, per-job acknowledgement, reusable prepared keys.');

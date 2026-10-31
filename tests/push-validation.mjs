@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';
+import {validEndpoint,validSubscription} from '../supabase/functions/cineclub-api/push-validation.js';
+for(const value of ['http://fcm.googleapis.com/a','https://localhost/a','https://169.254.169.254/latest/meta-data','https://fcm.googleapis.com.attacker.test/a','https://user:pass@fcm.googleapis.com/a','https://web.push.apple.com:8080/a'])assert(!validEndpoint(value));
+for(const value of ['https://fcm.googleapis.com/fcm/send/a','https://updates.push.services.mozilla.com/wpush/v2/a','https://web.push.apple.com/a','https://wns2.notify.windows.com/w/?a'])assert(validEndpoint(value));
+const s={endpoint:'https://fcm.googleapis.com/fcm/send/a',keys:{p256dh:Buffer.alloc(65,1).toString('base64url'),auth:Buffer.alloc(16,1).toString('base64url')}};assert(validSubscription(s));assert(!validSubscription({...s,keys:{...s.keys,auth:'invalid'}}));assert(!validSubscription(null));console.log('PASS: push endpoint allowlist, blocked internal URLs, browser subscription key validation.');

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {streamingResponse} from '../lib/streaming.js';
+const req=id=>new Request('https://cine.test/api/streaming?id='+id);
+assert.equal((await streamingResponse(req('bad'),'key')).status,400);
+assert.equal((await (await streamingResponse(req('1'),null)).json()).configured,false);
+let calls=0;
+const fetcher=async url=>{calls++;assert.equal(url.origin,'https://api.watchmode.com');assert.equal(url.pathname,'/v1/title/movie-157336/sources/');assert.equal(url.searchParams.get('regions'),'BR');assert.equal(url.searchParams.get('apiKey'),'secret-test');return Response.json([{name:'Netflix',region:'BR',type:'sub',web_url:'https://www.netflix.com/title/123'},{name:'Netflix',region:'BR',type:'sub',web_url:'https://www.netflix.com/title/123'},{name:'US only',region:'US',type:'sub',web_url:'https://example.com/a'},{name:'Unsafe',region:'BR',type:'sub',web_url:'javascript:alert(1)'},{name:'Rental',region:'BR',type:'rent',web_url:'https://www.primevideo.com/detail/abc'}])};
+const response=await streamingResponse(req('157336'),'secret-test',fetcher);const data=await response.json();assert.equal(data.offers.length,2);assert.equal(data.offers[1].type,'rent');assert(!JSON.stringify(data).includes('secret-test'));
+await streamingResponse(req('157336'),'secret-test',fetcher);assert.equal(calls,1);
+assert((await(await streamingResponse(req('2'),'secret-test',async()=>new Response('',{status:429}))).json()).unavailable);
+assert((await(await streamingResponse(req('3'),'secret-test',async()=>{throw Error()})).json()).unavailable);
+console.log('PASS: missing key, input validation, correct title/region, real HTTPS offers, duplicates, credential isolation, cache, quota and network fallback.');
