@@ -276,7 +276,7 @@ html,body{overflow-x:hidden;overflow-x:clip}
 .sidebar,:root[data-theme=light] .sidebar{background-image:none;background-color:var(--sidebar);border-right-color:var(--line)}
 
 /* Compact native filters with visible values and chevrons grouped together. */
-.filters.catalog-filters{gap:10px 14px;padding:14px;align-items:center}
+.filters.catalog-filters{gap:10px 14px;padding:14px;align-items:center;width:fit-content;max-width:100%}
 .catalog-filters>.filters-title{width:auto;margin:0;flex-shrink:0;font-weight:600;font-size:.875rem}
 .catalog-filter-fields{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .catalog-filter-control{position:relative;display:inline-flex;min-width:0;max-width:100%;margin:0!important;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--text);overflow:hidden}
@@ -291,4 +291,4 @@ html,body{overflow-x:hidden;overflow-x:clip}
 .search input{min-width:0;flex:1;width:0}
 .search .search-submit{display:grid;place-items:center;flex:0 0 40px;min-width:40px;min-height:44px;padding:0;border-radius:8px;color:var(--palette-cyan);background:none}
 .search .search-submit:hover{background:var(--surface2);color:var(--text)}
-@media(max-width:640px){.filters.catalog-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px}.catalog-filters>.filters-title{grid-column:1;grid-row:1;margin:0}.catalog-filters .filter-clear{grid-column:2;grid-row:1;padding:6px 8px}.catalog-filter-fields{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}.catalog-filter-control{width:100%}.catalog-filter-display{width:100%;font-size:.875rem;padding:10px 11px;gap:7px}.catalog-filter-control.provider-control{grid-column:1/-1;justify-self:start;width:auto;max-width:100%}.search .search-submit{flex-basis:32px;min-width:32px}}
+@media(max-width:640px){.filters.catalog-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px;width:100%}.catalog-filters>.filters-title{grid-column:1;grid-row:1;margin:0}.catalog-filters .filter-clear{grid-column:2;grid-row:1;padding:6px 8px}.catalog-filter-fields{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}.catalog-filter-control{width:100%}.catalog-filter-display{width:100%;font-size:.875rem;padding:10px 11px;gap:7px}.catalog-filter-control.provider-control{grid-column:1/-1;justify-self:start;width:auto;max-width:100%}.search .search-submit{flex-basis:32px;min-width:32px}}
