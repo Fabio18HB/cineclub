@@ -271,3 +271,6 @@ html,body{overflow-x:hidden;overflow-x:clip}
 .cinema-hero .slide-arrows button:focus-visible{outline:2px solid #f1bd45;outline-offset:3px}
 .cinema-hero .slide-arrows button>svg{width:20px;height:20px;stroke-width:2}
 @media(prefers-reduced-motion:reduce){.cinema-hero .slide-arrows button{transition:none}.cinema-hero .slide-arrows button:active{transform:none}}
+
+/* A solid navigation surface keeps the painted texture in the page content. */
+.sidebar,:root[data-theme=light] .sidebar{background-image:none;background-color:var(--sidebar);border-right-color:var(--line)}
