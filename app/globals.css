@@ -218,3 +218,6 @@ html{scroll-padding-top:1rem}body{line-height:1.6}button,input,select,textarea{l
  .cinema-hero .slide-arrows{gap:6px;flex-wrap:nowrap}
 }
 @media(max-width:340px){.cinema-hero>.hero-footer{grid-template-columns:1fr;justify-items:center;gap:4px}.cinema-slide .hero-actions>*{flex-basis:100%}}
+
+/* Horizontal touch gestures belong to the carousel; page scroll and pinch zoom stay native. */
+.cinema-slides{touch-action:pan-y pinch-zoom}
