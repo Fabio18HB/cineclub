@@ -260,3 +260,14 @@ html,body{overflow-x:hidden;overflow-x:clip}
 :root[data-theme=light] .sidebar{background-image:linear-gradient(180deg,rgba(244,249,251,.91),rgba(244,249,251,.97)),var(--painted-night-image);border-right-color:var(--line)}
 :root[data-theme=light] .sidebar .nav-label{color:#36596f}
 :root[data-theme=light] .sidebar nav button:not(.active):hover{background:#dfedf5}
+/* Unified carousel controls, with a distinct playback button and comfortable touch targets. */
+.cinema-hero .slide-arrows{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;padding:4px;border:1px solid #9dc6da38;border-radius:16px;background:#0b2032ed;box-shadow:0 5px 18px #07141f33}
+.cinema-hero .slide-arrows button{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:11px;background:transparent;color:#f7f0da;box-shadow:none;transition:background .15s,color .15s,transform .15s}
+.cinema-hero .slide-arrows button:hover{background:#335c78;color:#fff7df}
+.cinema-hero .slide-arrows .carousel-playback{background:#f1bd45;color:#122939}
+.cinema-hero .slide-arrows .carousel-playback:hover{background:#ffcf67;color:#122939}
+.cinema-hero .slide-arrows .carousel-playback[aria-pressed=true]{background:#1f5955;color:#fff2c6}
+.cinema-hero .slide-arrows button:active{transform:scale(.94)}
+.cinema-hero .slide-arrows button:focus-visible{outline:2px solid #f1bd45;outline-offset:3px}
+.cinema-hero .slide-arrows button>svg{width:20px;height:20px;stroke-width:2}
+@media(prefers-reduced-motion:reduce){.cinema-hero .slide-arrows button{transition:none}.cinema-hero .slide-arrows button:active{transform:none}}
