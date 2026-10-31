@@ -306,3 +306,8 @@ html,body{overflow-x:hidden;overflow-x:clip}
 :root[data-theme=light] .catalog-filters .catalog-filter-control{background:#edf5fa;border-color:#526e8166}
 :root[data-theme=light] .catalog-filters .catalog-filter-control[data-active=true]{background:#fff2ce;border-color:#b67a00}
 @media(max-width:640px){.filters.catalog-filters{width:100%;padding:12px;gap:10px}.catalog-filters .catalog-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.catalog-filters .catalog-filter-control.provider-control{grid-column:1/-1;width:100%;justify-self:stretch}.catalog-filters .catalog-filter-display{padding:10px 12px;font-size:.875rem;gap:8px}.catalog-filters>.filters-title{font-size:.8125rem}}
+
+/* Give filter icons a little more breathing room next to their labels. */
+.catalog-filters .catalog-filter-display{gap:15px}
+.catalog-filters>.filters-title{gap:12px}
+@media(max-width:640px){.catalog-filters .catalog-filter-display{gap:12px}}
