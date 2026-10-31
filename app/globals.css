@@ -245,3 +245,10 @@ html,body{overflow-x:hidden;overflow-x:clip}
 .filled-movie-grid>.movie-card{max-width:none;width:100%}
 .filled-movie-grid>.notice,.filled-movie-grid>.loading-status{grid-column:1/-1}
 @media(max-width:600px){.filled-movie-grid{--movie-min-width:7.5}.filled-movie-grid.size-1{--movie-min-width:10}.filled-movie-grid.size-2{--movie-min-width:14}}
+
+/* Static painted sky: one optimized image per device size, with readable surfaces. */
+:root{--painted-night-image:url('/painted-night.webp');--painted-night-shade:rgba(7,22,38,.48)}
+:root[data-theme=light]{--painted-night-shade:rgba(255,253,240,.91)}
+.main-wrap:before{background-image:linear-gradient(var(--painted-night-shade),var(--painted-night-shade)),var(--painted-night-image);background-size:cover;background-position:center;background-repeat:no-repeat;opacity:1}
+.social-screen-body,.friend-profile-content,.conversation-messages{background-image:linear-gradient(var(--painted-night-shade),var(--painted-night-shade)),var(--painted-night-image);background-size:cover;background-position:center;background-attachment:scroll}
+@media(max-width:48rem){:root{--painted-night-image:url('/painted-night-mobile.webp')}}
