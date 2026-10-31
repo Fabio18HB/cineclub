@@ -1,3 +1,4 @@
+import {metadataResponse} from '../../../lib/movie-metadata.js';
 import {directorsResponse} from '../../../lib/directors.js';
 import {streamingResponse} from '../../../lib/streaming.js';
 import {env} from 'cloudflare:workers';
@@ -15,6 +16,7 @@ async function proxy(req){
   if(env.TMDB_API_KEY)cronHeaders['x-cine-tmdb-key']=env.TMDB_API_KEY;
   try{const r=await fetch(SUPABASE_URL+'/functions/v1/cineclub-api/push-internal',{method:'POST',headers:cronHeaders,body:'{}',signal:AbortSignal.timeout(55000)});return new Response(await r.text(),{status:r.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}})}catch{return Response.json({error:'Notificações temporariamente indisponíveis'},{status:502})}
  }
+ if(['movie','person'].includes(path)&&req.method==='GET')return metadataResponse(req,env,path);
  if(path==='directors'&&req.method==='GET')return directorsResponse(req,env);
  if(path==='streaming')return streamingResponse(req,env.WATCHMODE_API_KEY);
  if(!/^[a-z-]+$/.test(path))return Response.json({error:'Rota inválida'},{status:400});

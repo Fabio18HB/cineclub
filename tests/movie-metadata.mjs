@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {metadataResponse,oscarSummary} from '../lib/movie-metadata.js';
+assert.deepEqual(oscarSummary('Nominated for 3 Oscars. 15 wins & 68 nominations total'),{wins:null,nominations:3});
+assert.deepEqual(oscarSummary('Won 1 Oscar. 8 wins & 9 nominations total'),{wins:1,nominations:null});
+assert.equal(oscarSummary('8 wins & 9 nominations total'),null);
+assert.equal(oscarSummary('N/A'),null);
+assert.equal(oscarSummary('Nominated for 2 BAFTA Awards.'),null);
+const request=(kind,id)=>new Request('https://cine.test/api/'+kind+'?id='+id),env={TMDB_API_KEY:'secret-test',OMDB_KEY:'omdb-test'};let calls=0;
+globalThis.fetch=async input=>{calls++;const u=new URL(input);if(u.hostname==='www.omdbapi.com')return Response.json({Response:'True',Awards:'Nominated for 1 Oscar. 42 wins & 88 nominations total',imdbRating:'8.1',imdbVotes:'2,345'});assert.equal(u.searchParams.get('api_key'),'secret-test');if(u.pathname.includes('/movie/'))return Response.json({id:1,title:'Movie',imdb_id:'tt123'});return Response.json({id:2,name:'Actor',biography:u.searchParams.get('language')==='en-US'?'English biography':'',movie_credits:{cast:[{id:1,title:'One',popularity:1},{id:1,title:'One',popularity:1},{id:3,title:'Three',popularity:9},{id:4,title:'Adult',adult:true}]}})};
+const m=await (await metadataResponse(request('movie',1),env,'movie')).json();assert.equal(m.ratingVotes,2345);assert.equal(m.oscars.nominations,1);assert.equal(m.oscars.wins,null);assert(!JSON.stringify(m).includes('secret-test'));const before=calls;await metadataResponse(request('movie',1),env,'movie');assert.equal(calls,before);
+const p=await (await metadataResponse(request('person',2),env,'person')).json();assert.equal(p.person.biography,'English biography');assert.equal(p.person.biography_language,'en');assert.deepEqual(p.results.map(m=>m.id),[3,1]);assert.equal(p.person.movie_credits,undefined);
+for(const id of ['0','-1','bad','1/credits','99999999999'])assert.equal((await metadataResponse(request('person',id),env,'person')).status,400);
+globalThis.fetch=async input=>{const u=new URL(input);if(u.hostname==='www.omdbapi.com')throw Error('Timeout');return Response.json({id:9,title:'Still available',imdb_id:'tt999'})};const partial=await metadataResponse(request('movie',9),env,'movie');assert.equal(partial.status,200);assert.equal((await partial.json()).awardsStatus,'unavailable');
+globalThis.fetch=async()=>{throw Error('Offline')};assert.equal((await metadataResponse(request('person',99),env,'person')).status,502);
+console.log('PASS: Oscar nominations kept separate from other awards and wins; private credentials absent; metadata cache; filmography deduplication and biography fallback; ID validation; OMDb failure preserves movie.');

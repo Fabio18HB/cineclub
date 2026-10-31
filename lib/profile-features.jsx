@@ -12,7 +12,7 @@ import {cropRectangle,clamp} from './image-crop';
 export function ProfilePhoto({image,notify,banner=false,onChange}){
  const [photo,setPhoto]=useState(image),[loading,setLoading]=useState(false),[draft,setDraft]=useState(null),[zoom,setZoom]=useState(1),[position,setPosition]=useState({x:0,y:0});
  const canvas=useRef(null),editor=useRef(null),drag=useRef(null);
- const w=banner?960:256,h=banner?320:256;
+ const w=banner?960:256,h=banner?400:256;
  useEffect(()=>()=>draft?.close(),[draft]);
  useEffect(()=>{if(!draft||!canvas.current)return;const ctx=canvas.current.getContext('2d');const r=cropRectangle(draft.width,draft.height,w/h,zoom,position.x,position.y);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(draft,r.sx,r.sy,r.width,r.height,0,0,w,h)},[draft,zoom,position,banner]);
  useEffect(()=>{const form=editor.current?.closest('form');if(!form)return;const check=e=>{if(draft||loading){e.preventDefault();e.stopImmediatePropagation();notify('Aplique o recorte ou cancele o ajuste antes de salvar.')}};form.addEventListener('submit',check,true);return()=>form.removeEventListener('submit',check,true)},[draft,loading]);
