@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {toggleRankingSelection,rankingMovie} from '../lib/ranking-selection.js';
+const movie=id=>({id,title:'Filme '+id,overview:'Long metadata not needed',poster:'/poster.jpg',year:2000});
+let state=[];for(let id=1;id<=10;id++)state=toggleRankingSelection(state,movie(id)).movies;
+assert.deepEqual(state.map(m=>m.id),[1,2,3,4,5,6,7,8,9,10]);
+const full=toggleRankingSelection(state,movie(11));assert.equal(full.movies,state);assert(full.error.includes('completo'));
+state=toggleRankingSelection(state,movie('3')).movies;assert.equal(state.length,9);assert(!state.some(m=>m.id===3));
+state=toggleRankingSelection(state,movie(11)).movies;assert.deepEqual(state.map(m=>m.id),[1,2,4,5,6,7,8,9,10,11]);
+assert(!('overview' in rankingMovie(movie(1))));assert.equal(rankingMovie(movie('2')).id,2);
+assert(toggleRankingSelection([],movie(-1)).error);assert.equal(toggleRankingSelection([],movie(0)).movies.length,0);
+console.log('PASS: immediate ordered selection, compact payload, top-10 limit, numeric/string duplicate identity, removal and adding a replacement, invalid IDs.');
