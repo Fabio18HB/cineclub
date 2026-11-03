@@ -17,9 +17,9 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes"/>
         <meta name="mobile-web-app-capable" content="yes"/>
         <meta name="apple-mobile-web-app-title" content="Cinéctra"/>
-        <link rel="icon" type="image/png" sizes="32x32" href="/icons/cinectra-favicon-32.png"/>
-        <link rel="icon" type="image/png" sizes="16x16" href="/icons/cinectra-favicon-16.png"/>
-        <link rel="apple-touch-icon" href="/icons/cinectra-apple-touch.png"/>
+        <link rel="icon" type="image/png" sizes="32x32" href="/icons/cinectra-v2-favicon-32.png"/>
+        <link rel="icon" type="image/png" sizes="16x16" href="/icons/cinectra-v2-favicon-16.png"/>
+        <link rel="apple-touch-icon" href="/icons/cinectra-v2-apple-touch.png"/>
       </head>
       <body className="antialiased"><PwaProvider>{children}</PwaProvider></body>
     </html>
