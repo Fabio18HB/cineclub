@@ -5,7 +5,7 @@ import {normalize} from './movies';
 import {useNavigationHistory} from './navigation-history';
 function CollectionCover({movies=[]}){
  const covers=movies.slice(0,4);
- return <span className={'collection-cover '+(!covers.length?'is-empty':'')} aria-hidden="true"><span className="collection-reel-tag"><Clapperboard size={14}/>CINECLUB / COLEÇÕES</span>{covers.length?<span className="collection-cover-stack">{covers.map((movie,i)=><span className="collection-cover-poster" key={movie.id||i} style={{'--poster-tilt':[-8,-2,3,9][i]+'deg','--poster-offset':[8,0,4,12][i]+'px'}}>{movie.poster?<img src={'https://image.tmdb.org/t/p/w342'+movie.poster} alt="" loading="lazy"/>:<Film size={28}/>}</span>)}</span>:<span className="collection-cover-empty"><Bookmark size={32}/><span>Sua próxima coleção começa aqui</span></span>}<span className="collection-cover-label">{movies.length} {movies.length===1?'FILME':'FILMES'}</span></span>;
+ return <span className={'collection-cover '+(!covers.length?'is-empty':'')} aria-hidden="true"><span className="collection-reel-tag"><Clapperboard size={14}/>CINÉCTRA / COLEÇÕES</span>{covers.length?<span className="collection-cover-stack">{covers.map((movie,i)=><span className="collection-cover-poster" key={movie.id||i} style={{'--poster-tilt':[-8,-2,3,9][i]+'deg','--poster-offset':[8,0,4,12][i]+'px'}}>{movie.poster?<img src={'https://image.tmdb.org/t/p/w342'+movie.poster} alt="" loading="lazy"/>:<Film size={28}/>}</span>)}</span>:<span className="collection-cover-empty"><Bookmark size={32}/><span>Sua próxima coleção começa aqui</span></span>}<span className="collection-cover-label">{movies.length} {movies.length===1?'FILME':'FILMES'}</span></span>;
 
 
 }

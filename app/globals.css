@@ -368,3 +368,12 @@ html,body{overflow-x:hidden;overflow-x:clip}
 @keyframes rating-spark-particle{0%{opacity:0;transform:rotate(var(--angle)) translateX(32px) scale(.5)}20%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateX(var(--distance)) scale(.1)}}
 @media(max-width:640px){.rating-playground .rating-stars-track{gap:4px;padding-left:2px;padding-right:2px}.rating-playground .rating-star>svg{width:34px;height:34px}.rating-playground .rating-star{min-width:34px}.rating-gesture-hint{font-size:.65rem;gap:5px}.rating-spark{width:94px;height:102px}}
 @media(prefers-reduced-motion:reduce){.rating-playground *,.rating-playground *:before{animation:none!important;transition:none!important}.rating-spark-confetti{display:none}.rating-playground .rating-star.is-tip,.rating-playground .rating-star:hover{transform:translateY(var(--star-rise))}}
+
+/* Cinéctra: the cultural collage mark paired with a readable wordmark. */
+.cinectra-logo{display:inline-flex;align-items:center;gap:10px;min-width:0;max-width:100%;vertical-align:middle;color:#ffebba;font-family:Manrope,sans-serif;font-weight:800;letter-spacing:-.045em;line-height:1.15;white-space:nowrap}
+.cinectra-logo>img{display:block;width:40px;height:40px;flex:0 0 40px;border-radius:11px;object-fit:contain}
+.cinectra-logo>span{min-width:0;font-size:1.5rem}.sidebar .brand{margin-inline:4px;letter-spacing:normal;gap:0}.sidebar .brand .cinectra-logo{gap:8px}.sidebar .brand .cinectra-logo>img{width:36px;height:36px;flex-basis:36px}.sidebar .brand .cinectra-logo>span{font-size:1.4rem}
+.footer-brand .cinectra-logo>img{width:30px;height:30px;flex-basis:30px;border-radius:8px}.footer-brand .cinectra-logo>span{font-size:1.25rem}.auth-brand{margin-bottom:20px;gap:12px}.auth-brand>img{width:56px;height:56px;flex-basis:56px;border-radius:15px}.auth-brand>span{font-size:1.8rem}
+.quick-install>img,.install-help>img{border-radius:14px;object-fit:contain}
+:root[data-theme=light] .cinectra-logo{color:#17324a}
+@media(max-width:640px){.auth-brand>img{width:48px;height:48px;flex-basis:48px}.auth-brand>span{font-size:1.6rem}}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import {PwaProvider} from "../lib/pwa";
 
-export const metadata: Metadata = {title: "Cineclub — filmes ficam melhores juntos", description: "Descubra filmes, crie listas e combine a próxima sessão com os amigos."};
+export const metadata: Metadata = {title: "Cinéctra — Descubra. Avalie. Conecte-se.", description: "Seu espaço para descobrir histórias, avaliar filmes e conectar-se com quem compartilha sua paixão por cultura."};
 
 export default function RootLayout({
   children,
@@ -16,8 +16,10 @@ export default function RootLayout({
         <meta name="theme-color" content="#122939"/>
         <meta name="apple-mobile-web-app-capable" content="yes"/>
         <meta name="mobile-web-app-capable" content="yes"/>
-        <meta name="apple-mobile-web-app-title" content="Cineclub"/>
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
+        <meta name="apple-mobile-web-app-title" content="Cinéctra"/>
+        <link rel="icon" type="image/png" sizes="32x32" href="/icons/cinectra-favicon-32.png"/>
+        <link rel="icon" type="image/png" sizes="16x16" href="/icons/cinectra-favicon-16.png"/>
+        <link rel="apple-touch-icon" href="/icons/cinectra-apple-touch.png"/>
       </head>
       <body className="antialiased"><PwaProvider>{children}</PwaProvider></body>
     </html>
