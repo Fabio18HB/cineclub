@@ -2,12 +2,13 @@
 import {useEffect,useState,useRef} from 'react';
 const avatarCache=new Map();
 function remoteAvatar(id){let hit=avatarCache.get(id);if(!hit||Date.now()-hit.at>120000){if(avatarCache.size>=100)avatarCache.delete(avatarCache.keys().next().value);hit={at:Date.now(),promise:fetch('/api/avatar?id='+encodeURIComponent(id)).then(r=>r.ok?r.json():{}).then(d=>d.image||'').catch(()=>'')};avatarCache.set(id,hit)}return hit.promise}
-export function Avatar({person,className='avatar'}){
+export function Avatar({person,className='avatar',fallback='initial'}){
  const [remote,setRemote]=useState('');
  useEffect(()=>{setRemote('');if(!person?.id||person.avatar!==undefined)return;let active=true;remoteAvatar(person.id).then(image=>{if(active)setRemote(image)}).catch(()=>{});return()=>{active=false}},[person?.id,person?.avatar]);
  const image=person?.avatar??remote;
- return <span className={className+' photo-avatar'}>{image?<img src={image} alt={'Foto de '+person?.name}/>:person?.name?.[0]?.toUpperCase()||'?'}</span>;
+ return <span className={className+' photo-avatar'}>{image?<img src={image} alt={'Foto de '+person?.name}/>:fallback==='brand'?<img src="/brand/cinectra-icon-v2.webp" alt=""/>:person?.name?.[0]?.toUpperCase()||'?'}</span>;
 }
+export function ProfileMenuButton({user,onClick}){return <button type="button" className={'avatar small '+(user?'profile-menu-button':'')} aria-label={user?'Abrir meu perfil':'Entrar na conta'} onClick={onClick}>{user?<Avatar person={user} className="topbar-profile-avatar" fallback="brand"/>:'Entrar'}</button>}
 import {cropRectangle,clamp} from './image-crop';
 export function ProfilePhoto({image,notify,banner=false,onChange}){
  const [photo,setPhoto]=useState(image),[loading,setLoading]=useState(false),[draft,setDraft]=useState(null),[zoom,setZoom]=useState(1),[position,setPosition]=useState({x:0,y:0});

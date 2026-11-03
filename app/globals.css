@@ -378,3 +378,5 @@ html,body{overflow-x:hidden;overflow-x:clip}
 :root[data-theme=light] .cinectra-logo{color:#17324a}
 @media(max-width:640px){.auth-brand>img{width:48px;height:48px;flex-basis:48px}.auth-brand>span{font-size:1.6rem}}
 .pwa-update-control{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.pwa-update-control h4{font-size:.9375rem;margin:0 0 6px}.pwa-update-control button{margin:12px 0;min-height:44px}.pwa-update-spinning{animation:pwa-update-turn 1s linear infinite}@keyframes pwa-update-turn{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.pwa-update-spinning{animation:none}}
+.topbar .profile-menu-button{padding:0;overflow:hidden;background:transparent}.topbar-profile-avatar{display:block;width:100%;height:100%;border-radius:inherit;overflow:hidden}.tiny-avatar.photo-avatar{overflow:hidden}.profile-menu-button:focus-visible{outline:2px solid var(--palette-cyan);outline-offset:4px}
+.topbar>.avatar.small.profile-menu-button{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:0;border-radius:50%;background:transparent}
