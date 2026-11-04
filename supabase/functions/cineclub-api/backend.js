@@ -1,6 +1,6 @@
 import {genreIdFor,matchesGenre} from './movie-genres.js';
 import {cleanListName,listNameKey} from './list-names.js';
-import {buildSocialFeed,socialPreferences} from './social-feed.js';
+import {buildSocialFeed,socialPreferences,socialMovie} from './social-feed.js';
 export function createHandler(env){
 const fetch=(input,options={})=>{
  const url=new URL(input);const headers=new Headers(options.headers);
@@ -186,7 +186,27 @@ try{await add(kind,data,room,created,id)}catch(error){if(!clientId)throw error;c
 return json({id,record:{id,kind,owner:user.id,room,data,created}});
 }
 if(path==='remove'){await run('DELETE FROM records WHERE id=? AND owner=?',String(body.id),user.id);return json({ok:true});}
-if(path==='public-profile'){const person=await one('SELECT id,name,bio FROM users WHERE id=?',url.searchParams.get('id'));if(!person)return json({error:'Perfil não encontrado'},404);const banner=await one('SELECT data FROM records WHERE owner=? AND kind=? ORDER BY created DESC LIMIT 1',person.id,'banner');person.banner=banner?JSON.parse(banner.data).image:'';const lists=await all('SELECT * FROM records WHERE owner=? AND kind=? AND json_extract(data,?)=1',person.id,'list','$.public');const friendship=await one('SELECT id FROM records WHERE kind=? AND json_extract(data,?)=1 AND ((owner=? AND json_extract(data,?)=?) OR (owner=? AND json_extract(data,?)=?))','friend','$.accepted',user.id,'$.to',person.id,person.id,'$.to',user.id);const sharing=socialPreferences((await all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'social-preferences')).map(r=>({...r,data:JSON.parse(r.data)})),person.id);const canSeeFilms=Boolean((friendship||person.id===user.id)&&!await isBlocked(person.id)&&(sharing.activity||person.id===user.id));const marks=canSeeFilms?(await all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'mark')).map(r=>JSON.parse(r.data)):[];const unique=type=>[...new Map(marks.filter(m=>m.type===type&&m.movie?.id).map(m=>[m.movie.id,m.movie])).values()];return json({person,lists:lists.map(x=>({...x,data:JSON.parse(x.data)})),friendFilms:canSeeFilms?{watched:unique('watched'),favorites:unique('favorite')}:null});}
+if(path==='public-profile'){
+ const person=await one('SELECT id,name,bio FROM users WHERE id=?',url.searchParams.get('id'));if(!person)return json({error:'Perfil não encontrado'},404);
+ if(person.id!==user.id&&await isBlocked(person.id))return json({person:{id:person.id},lists:[],friendFilms:null,watchlist:null,ranking:null,reviews:null,unavailable:true});
+ const own=person.id===user.id;
+ const friendship=own?null:await one('SELECT id FROM records WHERE kind=? AND json_extract(data,?)=1 AND ((owner=? AND json_extract(data,?)=?) OR (owner=? AND json_extract(data,?)=?))','friend','$.accepted',user.id,'$.to',person.id,person.id,'$.to',user.id);
+ const sharing=socialPreferences((await all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'social-preferences')).map(r=>({...r,data:JSON.parse(r.data)})),person.id),allowed=Boolean(own||friendship);
+ const visibility={activity:allowed&&(own||sharing.activity),watchlist:allowed&&(own||sharing.watchlist),ranking:allowed&&(own||sharing.ranking),reviews:allowed&&(own||sharing.reviews)};
+ const [banner,photo,lists,markRows,rankRows,legacyRows,reviewRows]=await Promise.all([
+  one('SELECT data FROM records WHERE owner=? AND kind=? ORDER BY created DESC LIMIT 1',person.id,'banner'),one('SELECT data FROM records WHERE owner=? AND kind=? ORDER BY created DESC LIMIT 1',person.id,'avatar'),
+  all('SELECT * FROM records WHERE owner=? AND kind=? AND json_extract(data,?)=1',person.id,'list','$.public'),
+  visibility.activity||visibility.watchlist?all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'mark'):[],
+  visibility.ranking?all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'my-ranking'):[],visibility.ranking?all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'monthly-ranking'):[],visibility.reviews?all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'review'):[]
+ ]);
+ person.banner=banner?JSON.parse(banner.data).image:'';person.avatar=photo?JSON.parse(photo.data).image:'';
+ const marks=markRows.filter(r=>!r.room).sort((a,b)=>b.created-a.created).map(r=>JSON.parse(r.data));
+ const unique=movies=>[...new Map(movies.map(socialMovie).filter(Boolean).map(m=>[m.id,m])).values()];
+ const marked=type=>unique(marks.filter(m=>m.type===type).map(m=>m.movie));
+ const rank=rankRows.filter(r=>!r.room).sort((a,b)=>b.created-a.created)[0],ranking=visibility.ranking?unique(rank?JSON.parse(rank.data).movies||[]:legacyRows.filter(r=>!r.room).sort((a,b)=>b.created-a.created).flatMap(r=>JSON.parse(r.data).movies||[])).slice(0,10):null;
+ const reviews=visibility.reviews?reviewRows.filter(r=>!r.room).sort((a,b)=>b.created-a.created).map(r=>{const d=JSON.parse(r.data),movie=socialMovie(d.movieInfo)||socialMovie(marks.find(m=>Number(m.movie?.id)===Number(d.movie))?.movie)||socialMovie({id:Number(d.movie),title:'Filme avaliado'});return {id:r.id,movie,rating:[1,2,3,4,5].includes(Number(d.rating))?Number(d.rating):null,text:String(d.text||'').slice(0,1000),created:r.created}}).filter(r=>r.movie):null;
+ return json({person,isFriend:Boolean(friendship),own,visibility,lists:lists.sort((a,b)=>b.created-a.created).map(r=>({id:r.id,data:{name:JSON.parse(r.data).name,movies:unique(JSON.parse(r.data).movies||[])}})),friendFilms:visibility.activity?{watched:marked('watched'),favorites:marked('favorite')}:null,watchlist:visibility.watchlist?marked('watch'):null,ranking,reviews});
+}
 return json({error:'Rota não encontrada'},404);
 }catch(e){if(e.code==='LIST_NAME_EXISTS')return json({error:'Você já tem uma lista com esse nome. Escolha outro nome.'},409);console.error('API failure',e.message);return json({error:'Não foi possível concluir. Tente novamente.'},500)}
 }

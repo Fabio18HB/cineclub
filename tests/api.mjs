@@ -106,6 +106,7 @@ assert.equal((await request('state',undefined,a.cookie)).data.records.find(r=>r.
 await request('record',{kind:'mark',data:{type:'favorite',movie:{id:157336,title:'Interestelar'}}},a.cookie);
 await request('record',{kind:'mark',data:{type:'watched',movie:{id:157336,title:'Interestelar'}}},a.cookie);
 const friendProfile=(await request('public-profile?id='+a.data.user.id,undefined,b.cookie)).data;
+assert.equal(friendProfile.watchlist,null);assert.equal(friendProfile.ranking,null);assert.equal(friendProfile.reviews,null);
 assert(friendProfile.friendFilms.favorites.some(m=>m.id===157336));assert(friendProfile.friendFilms.watched.some(m=>m.id===157336));
 assert.equal((await request('public-profile?id='+a.data.user.id,undefined,c.cookie)).data.friendFilms,null);
 assert.equal((await request('friends-feed')).status,401);
@@ -118,6 +119,8 @@ await request('record',{kind:'mark',data:{type:'watch',movie:{id:27205,title:'A 
 await request('record',{kind:'mark',data:{type:'watch',movie:{id:27205,title:'A Origem'}}},b.cookie);
 const aSharing=await request('record',{kind:'social-preferences',data:{activity:true,watchlist:true,ranking:true,reviews:false}},a.cookie);
 assert.equal(aSharing.status,200);
+let fullProfile=(await request('public-profile?id='+a.data.user.id,undefined,b.cookie)).data;assert(fullProfile.watchlist.some(m=>m.id===27205));assert(fullProfile.ranking.some(m=>m.id===157336));assert.equal(fullProfile.reviews,null);assert.equal(fullProfile.isFriend,true);assert(!('email' in fullProfile.person));
+const strangerProfile=(await request('public-profile?id='+a.data.user.id,undefined,c.cookie)).data;assert.equal(strangerProfile.watchlist,null);assert.equal(strangerProfile.ranking,null);assert.equal(strangerProfile.reviews,null);assert.equal(strangerProfile.friendFilms,null);assert.equal(strangerProfile.lists.length,1);
 social=(await request('friends-feed',undefined,b.cookie)).data;assert.equal(social.common.length,0,'matching needs both users to opt in');assert(social.rankings.some(r=>r.person.id===a.data.user.id));
 const bSharing=await request('record',{kind:'social-preferences',data:{activity:true,watchlist:true,ranking:false,reviews:false}},b.cookie);
 social=(await request('friends-feed',undefined,b.cookie)).data;assert(social.common.some(r=>r.movie.id===27205&&r.friends.some(p=>p.id===a.data.user.id)));
@@ -125,7 +128,8 @@ await request('record',{kind:'review',data:{movie:157336,rating:5,text:'Comentá
 assert(!(await request('friends-feed',undefined,b.cookie)).data.activity.some(r=>r.kind==='review'));
 await request('record',{kind:'social-preferences',id:aSharing.data.id,data:{activity:false,watchlist:true,ranking:false,reviews:true}},a.cookie);
 social=(await request('friends-feed',undefined,b.cookie)).data;assert(!social.activity.some(r=>r.kind==='favorite'||r.kind==='watched'));assert(social.activity.some(r=>r.kind==='review'&&r.text==='Comentário compartilhável'));assert.equal(social.rankings.length,0);
-assert.equal((await request('public-profile?id='+a.data.user.id,undefined,b.cookie)).data.friendFilms,null);
+fullProfile=(await request('public-profile?id='+a.data.user.id,undefined,b.cookie)).data;assert.equal(fullProfile.friendFilms,null);assert(fullProfile.watchlist.some(m=>m.id===27205));assert.equal(fullProfile.ranking,null);assert(fullProfile.reviews.some(r=>r.text==='Comentário compartilhável'&&r.rating===5));
+console.log('PASS: complete profiles respect per-category sharing, friendship, private lists and sensitive account fields.');
 await request('record',{kind:'social-preferences',id:aSharing.data.id,data:{activity:true,watchlist:false,ranking:false,reviews:false}},a.cookie);
 const recommendation=await request('record',{kind:'message',room:room.data.id,data:{recommendation:true,note:'Veja este filme!',text:'Indicação de teste',movie:{id:157336,title:'Interestelar'}}},a.cookie);
 await request('record',{kind:'message',room:group.data.id,data:{recommendation:true,text:'Grupo não entra no feed',movie:{id:27205,title:'A Origem'}}},a.cookie);
@@ -155,6 +159,7 @@ assert(!(await request('state',undefined,a.cookie)).data.records.some(r=>r.id===
 assert((await request('state',undefined,b.cookie)).data.records.some(r=>r.id===room.data.id));
 assert.equal((await request('contact-action',{action:'block',to:b.data.user.id},a.cookie)).status,200);
 assert(!(await request('state',undefined,b.cookie)).data.records.some(r=>r.kind==='friend'));assert(!(await request('friends-feed',undefined,b.cookie)).data.activity.some(r=>r.person.id===a.data.user.id));assert.equal((await request('public-profile?id='+a.data.user.id,undefined,b.cookie)).data.friendFilms,null);
+const blockedProfile=(await request('public-profile?id='+a.data.user.id,undefined,b.cookie)).data;assert.equal(blockedProfile.unavailable,true);assert.equal(blockedProfile.lists.length,0);assert.equal(blockedProfile.watchlist,null);assert.equal(blockedProfile.ranking,null);assert.equal(blockedProfile.reviews,null);
 for(const [from,to] of [[a,b],[b,a]]){
 assert.equal((await request('record',{kind:'message',room:room.data.id,data:{text:'blocked'}},from.cookie)).status,403);
 assert.equal((await request('friend',{to:to.data.user.id},from.cookie)).status,403);
