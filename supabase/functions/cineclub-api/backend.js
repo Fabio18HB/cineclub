@@ -105,7 +105,7 @@ if(path==='updates')return json({connected:Boolean(env.TMDB_TOKEN||env.TMDB_API_
 if(path==='logout'){if(env.PUSH&&token)await env.PUSH.logout(token);if(token)await run('DELETE FROM sessions WHERE id=?',token);return json({ok:true},200,{'Set-Cookie':'cine_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0'});}
 if(path==='state'){
 const rows=await all('SELECT * FROM records WHERE owner=? OR room IN (SELECT room FROM members WHERE user=?) OR id IN (SELECT room FROM members WHERE user=?) OR (kind=? AND json_extract(data,?)=?) ORDER BY created',user.id,user.id,user.id,'friend','$.to',user.id);
-const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);const parsed=rows.map(x=>({...x,data:JSON.parse(x.data)}));const hidden=new Map(parsed.filter(r=>r.kind==='chat-hidden'&&r.owner===user.id).map(r=>[r.data.room,r.data.before]));const visible=parsed.filter(r=>{if(r.kind==='room'&&hidden.has(r.id))return parsed.some(m=>m.room===r.id&&['message','poll','event','chat-reopen'].includes(m.kind)&&m.created>hidden.get(r.id));return !r.room||!hidden.has(r.room)||r.created>hidden.get(r.room)});return json({records:visible,people});
+const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);const parsed=rows.map(x=>({...x,data:JSON.parse(x.data)}));const hidden=new Map(parsed.filter(r=>r.kind==='chat-hidden'&&r.owner===user.id).map(r=>[r.data.room,r.data.before]));const hiddenMessages=new Set(parsed.filter(r=>r.kind==='message-settings'&&r.owner===user.id&&r.data.hidden).map(r=>r.data.target));const visible=parsed.filter(r=>{if(hiddenMessages.has(r.id))return false;if(r.kind==='room'&&hidden.has(r.id))return parsed.some(m=>m.room===r.id&&['message','poll','event','chat-reopen'].includes(m.kind)&&m.created>hidden.get(r.id));return !r.room||!hidden.has(r.room)||r.created>hidden.get(r.room)});return json({records:visible,people});
 }
 if(path==='friends-feed'){
  const page=Number(url.searchParams.get('page')||0);if(!Number.isInteger(page)||page<0||page>100)return json({error:'Página inválida'},400);
@@ -133,6 +133,18 @@ if(people.length<2)return json({error:'Selecione pelo menos um amigo.'},400);con
 if(privateChat){const rows=await all('SELECT * FROM records WHERE owner=? OR room IN (SELECT room FROM members WHERE user=?) OR id IN (SELECT room FROM members WHERE user=?) OR (kind=? AND json_extract(data,?)=?) ORDER BY created',user.id,user.id,user.id,'friend','$.to',user.id);const existing=rows.find(r=>{if(r.kind!=='room')return false;const d=JSON.parse(r.data);return d.private&&d.people.length===2&&d.people.includes(people.find(p=>p!==user.id))});if(existing){await add('chat-reopen',{},existing.id);return json({id:existing.id});}}
 const peer=privateChat?await one('SELECT id,name,bio FROM users WHERE id=?',people.find(p=>p!==user.id)):null;const name=privateChat?(peer?.name||'Conversa privada'):String(body.name||'Novo grupo').trim().slice(0,60);const id=await add('room',{name,people,private:privateChat,...(!privateChat&&body.image?{image:body.image}:{})});await db.batch(people.map(p=>db.prepare('INSERT INTO members(id,room,user) VALUES(?,?,?)').bind(uid(),id,p)));return json({id});
 }
+if(path==='message-action'){
+ if(req.method!=='POST')return json({error:'Método inválido'},405);
+ const room=String(body.room||''),target=String(body.target||''),mode=body.action;
+ if(!['hide','star','unstar'].includes(mode))return json({error:'Ação inválida'},400);
+ if(!await one('SELECT id FROM members WHERE room=? AND user=?',room,user.id))return json({error:'Você não participa desta conversa'},403);
+ let message=null;for(const kind of ['message','poll','event']){message=await one('SELECT * FROM records WHERE id=? AND room=? AND kind=?',target,room,kind);if(message)break}
+ if(!message)return json({error:'Mensagem não encontrada'},404);
+ const rows=await all('SELECT * FROM records WHERE owner=? AND kind=?',user.id,'message-settings');const existing=rows.find(r=>JSON.parse(r.data).target===target);const data=existing?JSON.parse(existing.data):{target,conversation:room};
+ if(mode==='hide')data.hidden=true;else data.starred=mode==='star';
+ if(existing)await run('UPDATE records SET data=? WHERE id=?',JSON.stringify(data),existing.id);else await add('message-settings',data);
+ return json({ok:true});
+}
 if(path==='record'){
 const kind=body.kind,data=body.data||{},room=String(body.room||'');if(!['mark','list','follow','review','history','message','poll','vote','event','rsvp','preferences','monthly-ranking','my-ranking','social-preferences'].includes(kind))return json({error:'Operação inválida'},400);
 if(kind==='list'){
@@ -149,6 +161,12 @@ if(kind==='monthly-ranking'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(data.month||''))ret
 if(['monthly-ranking','my-ranking'].includes(kind)&&(!Array.isArray(data.movies)||data.movies.length>10||data.movies.some(m=>!Number.isSafeInteger(m.id)||m.id<=0||typeof m.title!=='string')||new Set(data.movies.map(m=>m.id)).size!==data.movies.length))return json({error:'Ranking inválido. Escolha até 10 filmes diferentes.'},400);
 if(JSON.stringify(data).length>12000)return json({error:'Conteúdo muito longo'},400);
 if(['message','poll','vote','event','rsvp'].includes(kind)){const [membership,conversation]=await Promise.all([one('SELECT id FROM members WHERE room=? AND user=?',room,user.id),one('SELECT * FROM records WHERE id=? AND kind=?',room,'room')]);if(!membership)return json({error:'Você não participa desta conversa'},403);if(!conversation)return json({error:'Conversa indisponível'},403);const participants=JSON.parse(conversation.data);if(participants.private&&await isBlocked(participants.people.find(p=>p!==user.id)))return json({error:'Não é possível enviar mensagens nesta conversa. Há um bloqueio ativo.'},403);if(['vote','rsvp'].includes(kind)){const target=await one('SELECT * FROM records WHERE id=? AND room=? AND kind=?',data.target,room,kind==='vote'?'poll':'event');if(!target)return json({error:'Item inválido'},400);if(kind==='vote'&&!JSON.parse(target.data).options.includes(data.option))return json({error:'Opção inválida'},400);await run('DELETE FROM records WHERE owner=? AND kind=? AND room=? AND json_extract(data,?)=?',user.id,kind,room,'$.target',data.target);}}
+if(kind==='message'&&data.reply){
+ let original=null;for(const type of ['message','poll','event']){original=await one('SELECT * FROM records WHERE id=? AND room=? AND kind=?',String(data.reply.id||''),room,type);if(original)break}
+ if(!original)return json({error:'A mensagem respondida não está disponível nesta conversa.'},400);
+ const author=await one('SELECT id,name,bio FROM users WHERE id=?',original.owner),quoted=JSON.parse(original.data);
+ data.reply={id:original.id,owner:original.owner,name:author?.name||'Membro',text:String(quoted.text||quoted.title||'Mensagem').slice(0,300)};
+}
 if(kind==='message'&&!String(data.text||'').trim())return json({error:'Escreva uma mensagem'},400);
 if(kind==='poll'&&(!Array.isArray(data.options)||data.options.length<2||data.options.length>10))return json({error:'Inclua entre 2 e 10 opções'},400);
 if(kind==='event'&&(!data.date||!data.place||!data.title))return json({error:'Preencha título, data e local'},400);
