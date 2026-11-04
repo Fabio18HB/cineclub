@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {catalogYears} from '../lib/catalog-years.js';
+assert.deepEqual(catalogYears([{year:2024},{year:2024},{year:2019},{year:0},{year:NaN}]),[2024,2019]);
+assert.deepEqual(catalogYears([{year:2027}],[2026,2024,2019]),[2027,2026,2024,2019]);
+const index=JSON.parse(fs.readFileSync(new URL('../lib/catalog-year-index.json',import.meta.url)));
+assert(index.years.length>0,'The year index must be verified before publication.');
+assert(index.verifiedAt);assert(index.range);
+assert.equal(Object.keys(index.counts).length,index.range[1]-index.range[0]+1);
+for(const [year,count] of Object.entries(index.counts))assert.equal(index.years.includes(Number(year)),count>0);
+assert.deepEqual(index.years,[...index.years].sort((a,b)=>b-a));
+console.log('PASS: duplicate/invalid years excluded, loaded films retained, and every indexed year verified against catalog counts.');
