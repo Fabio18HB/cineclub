@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {fromTMDB,matchesGenre,movieGenreNames,movies} from '../lib/movies.js';
+import {genreIdFor,genreNames} from '../supabase/functions/cineclub-api/movie-genres.js';
+import {createHandler} from '../supabase/functions/cineclub-api/backend.js';
+const film=fromTMDB({id:157336,title:'Interestelar',genre_ids:[12,18,878]});
+assert.deepEqual(film.genres,['Aventura','Drama','Ficção científica']);
+for(const genre of film.genres)assert(matchesGenre(film,genre));
+assert(!matchesGenre(film,'Terror'));assert(matchesGenre({genre:'Drama'},'Drama'));
+assert.deepEqual(movieGenreNames({genres:[{id:18,name:'Drama'},{id:878,name:'Science Fiction'}]}),['Drama','Ficção científica']);
+assert(matchesGenre(movies.find(m=>m.id===157336),'Drama'));assert.equal(genreNames.length,19);assert.equal(genreIdFor('Crime'),80);
+let requested;
+globalThis.fetch=async input=>{requested=new URL(input);return Response.json({results:[{id:1,title:'Filme A',genre_ids:[18,80]},{id:2,title:'Filme B',genre_ids:[35]}],page:1,total_pages:1})};
+const handler=createHandler({TMDB_TOKEN:'test'});
+let r=await handler(new Request('https://example.test/api/catalog?q=Filme&genre=Crime'));assert.deepEqual((await r.json()).results.map(m=>m.id),[1]);
+r=await handler(new Request('https://example.test/api/catalog?genre=Crime'));assert.equal(requested.searchParams.get('with_genres'),'80');
+console.log('PASS: all genres retained, secondary genre matching, localized details, legacy records, demo data, 19 categories and backend discovery/search filters.');

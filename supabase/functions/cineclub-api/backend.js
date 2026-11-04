@@ -1,3 +1,4 @@
+import {genreIdFor,matchesGenre} from './movie-genres.js';
 import {cleanListName,listNameKey} from './list-names.js';
 import {buildSocialFeed,socialPreferences} from './social-feed.js';
 export function createHandler(env){
@@ -37,7 +38,7 @@ if(path==='catalog'){
  const lang=['pt-BR','en-US','es-ES'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang'):'pt-BR';
  const q=url.searchParams.get('q'), section=url.searchParams.get('section');
  const provider=({'Netflix':8,'Prime Video':119,'Disney+':337,'Max':1899,'Apple TV+':350})[url.searchParams.get('provider')];
- const genre=({'Ação':28,'Aventura':12,'Animação':16,'Comédia':35,'Drama':18,'Romance':10749,'Ficção científica':878,'Suspense':53,'Terror':27})[url.searchParams.get('genre')];
+ const genre=genreIdFor(url.searchParams.get('genre'));
  const year=url.searchParams.get('year');
  const endpoint=q?'search/movie':provider||genre||year?'discover/movie':section==='now'?'movie/now_playing':section==='upcoming'?'movie/upcoming':'movie/popular';
  const remote=new URL('https://api.themoviedb.org/3/'+endpoint);remote.searchParams.set('page',requestedPage);remote.searchParams.set('language',lang);remote.searchParams.set('region','BR');if(q)remote.searchParams.set('query',q.slice(0,120));
@@ -45,7 +46,7 @@ if(path==='catalog'){
  if(genre&&!q)remote.searchParams.set('with_genres',genre);
  if(provider&&!q){remote.searchParams.set('with_watch_providers',provider);remote.searchParams.set('watch_region','BR');}
  const r=await fetch(remote,{headers:{Authorization:'Bearer '+env.TMDB_TOKEN}});if(!r.ok)return json({error:'Catálogo externo indisponível.'},502);const result=await r.json();
- if(q&&genre)result.results=result.results.filter(m=>m.genre_ids.includes(genre));
+ if(q&&genre)result.results=result.results.filter(m=>matchesGenre(m,url.searchParams.get('genre')));
  if(q&&provider){const checks=await Promise.all(result.results.map(async m=>{const r=await fetch(`https://api.themoviedb.org/3/movie/${m.id}/watch/providers`,{headers:{Authorization:'Bearer '+env.TMDB_TOKEN}});if(!r.ok)return null;const p=(await r.json()).results?.BR;return p&&['flatrate','rent','buy'].some(t=>(p[t]||[]).some(x=>x.provider_id===provider))?m:null}));result.results=checks.filter(Boolean);}
  return json({connected:true,...result});
 }
