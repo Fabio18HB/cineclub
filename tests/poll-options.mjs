@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {validatePoll} from '../lib/poll-options.js';
+assert.equal(validatePoll('', ['A','B']).field,'title');
+assert.equal(validatePoll('Pergunta', ['A',' ']).field,'options');
+assert.equal(validatePoll('Pergunta', ['Ação','acao']).field,'options');
+assert.equal(validatePoll('Pergunta', Array.from({length:11},(_,i)=>String(i))).field,'options');
+assert.equal(validatePoll('x'.repeat(121), ['A','B']).field,'title');
+assert.equal(validatePoll('Pergunta', ['x'.repeat(101),'B']).field,'options');
+assert.deepEqual(validatePoll(' Filme? ', [' A ',' B ',' ']).data,{title:'Filme?',options:['A','B']});
+assert.equal(validatePoll('Filme?', Array.from({length:10},(_,i)=>String(i))).data.options.length,10);
+console.log('PASS: poll questions, choice limits, duplicate options and normalized payload.');
