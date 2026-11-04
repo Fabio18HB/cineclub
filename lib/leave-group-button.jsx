@@ -1,0 +1,6 @@
+'use client';
+import {useState} from 'react';
+import {LogOut} from 'lucide-react';
+export function LeaveGroupButton({group,user,onLeave}){const [confirm,setConfirm]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState('');
+ async function leave(){if(saving)return;setSaving(true);setError('');try{await onLeave()}catch(e){setError(e.message||'Não foi possível sair. Tente novamente.');setSaving(false)}}
+ return <><button type="button" className="contact-info-row danger" disabled={saving} aria-expanded={confirm} onClick={()=>{setConfirm(!confirm);setError('')}}><LogOut size={21}/><span>Sair do grupo</span></button>{confirm&&<section className="leave-group-confirm" aria-label="Confirmar saída do grupo"><h3>Sair de {group.data.name}?</h3><p>Você deixará de receber mensagens e eventos deste grupo.{group.owner===user.id&&group.data.people.length>1?' Outro participante assumirá a administração.':''} Para voltar, um administrador precisará adicionar você novamente.</p>{error&&<p className="leave-group-error" role="alert">{error}</p>}<div><button type="button" className="secondary" disabled={saving} onClick={()=>setConfirm(false)}>Cancelar</button><button type="button" className="primary destructive" disabled={saving} onClick={leave}>{saving?'Saindo…':'Sair do grupo'}</button></div></section>}</>}

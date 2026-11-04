@@ -47,6 +47,18 @@ assert((await request('state',undefined,a.cookie)).data.records.some(r=>r.id===m
 const quoted=await request('record',{kind:'message',room:room.data.id,data:{text:'Resposta de teste',reply:{id:messageId,text:'Texto falsificado',name:'Pessoa falsa'}}},b.cookie);assert.equal(quoted.status,200);assert.equal(quoted.data.record.data.reply.text,messageBody.data.text);assert.equal(quoted.data.record.data.reply.owner,a.data.user.id);assert.equal(quoted.data.record.data.reply.name,'Alice');
 assert.equal((await request('record',{kind:'message',room:group.data.id,data:{text:'Resposta inválida',reply:{id:messageId}}},a.cookie)).status,400);
 console.log('PASS: private per-user message stars, hide only for self, membership and target-room authorization.');
+if(!remote){
+ const exited=await request('room',{mode:'group',name:'Saída do grupo',people:[b.data.user.id]},a.cookie);
+ const oldMessage=await request('record',{kind:'message',room:exited.data.id,data:{text:'Mensagem antes da saída'}},a.cookie);
+ sqlite.prepare('DELETE FROM members WHERE room=? AND user=?').run(exited.data.id,a.data.user.id);
+ const info=JSON.parse(sqlite.prepare('SELECT data FROM records WHERE id=?').get(exited.data.id).data);info.people=[b.data.user.id];
+ sqlite.prepare('UPDATE records SET owner=?,data=? WHERE id=?').run(b.data.user.id,JSON.stringify(info),exited.data.id);
+ const after=(await request('state',undefined,a.cookie)).data.records;assert(!after.some(r=>r.id===exited.data.id||r.id===oldMessage.data.id));
+ const remaining=(await request('state',undefined,b.cookie)).data.records;assert(remaining.some(r=>r.id===exited.data.id));assert(remaining.some(r=>r.id===oldMessage.data.id));
+ assert.equal((await request('record',{kind:'message',room:exited.data.id,data:{text:'Não pode enviar'}},a.cookie)).status,403);
+ sqlite.prepare('DELETE FROM records WHERE room=?').run(exited.data.id);sqlite.prepare('DELETE FROM members WHERE room=?').run(exited.data.id);sqlite.prepare('DELETE FROM records WHERE id=?').run(exited.data.id);
+ console.log('PASS: former members lose group visibility, including their own old messages, while remaining participants keep the history.');
+}
 const list=await request('record',{kind:'list',data:{name:'Só minha',public:false,movies:[]}},a.cookie);
 assert.equal((await request('record',{kind:'list',data:{name:'  SÓ   MINHA ',public:true,movies:[]}},a.cookie)).status,409);
 assert.equal((await request('record',{kind:'list',data:{name:'   ',public:false,movies:[]}},a.cookie)).status,400);

@@ -79,10 +79,16 @@ if(path==='push-test'){if(env.PUSH)await env.PUSH.test(user);return json({ok:tru
 if(path==='read-room'){const id=String(body.room||'');if(!await one('SELECT id FROM members WHERE room=? AND user=?',id,user.id))return json({error:'Conversa não encontrada'},403);const rows=await all('SELECT * FROM records WHERE owner=? AND kind=?',user.id,'chat-read');const previous=rows.find(x=>x.room===id);const at=Number(body.at);if(!Number.isSafeInteger(at)||at<0)return json({error:'Data inválida'},400);const data=JSON.stringify({at:Math.min(at,Date.now())});if(previous)await run('UPDATE records SET data=? WHERE id=?',data,previous.id);else await add('chat-read',JSON.parse(data),id);return json({ok:true});}
 const isBlocked=async(other)=>Boolean(await one('SELECT id FROM records WHERE kind=? AND ((owner=? AND json_extract(data,?)=?) OR (owner=? AND json_extract(data,?)=?))','block',user.id,'$.to',other,other,'$.to',user.id));
 const validImage=(image,max=100000)=>typeof image==='string'&&image.length<=max&&(image===''||/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(image));
+if(path==='leave-group'){
+ if(req.method!=='POST')return json({error:'Método inválido'},405);
+ const result=await db.rpc('cineclub_leave_group',{room_id:String(body.room||''),actor_id:user.id});
+ if(result.error)return json({error:result.error==='private_chat'?'Esta conversa não é um grupo.':'Você não participa deste grupo.'},403);
+ return json(result);
+}
 if(path==='group-update'){
 if(req.method!=='POST')return json({error:'Método inválido'},405);
-const group=await one('SELECT * FROM records WHERE id=? AND kind=?',String(body.room||''),'room');if(!group||group.owner!==user.id)return json({error:'Somente quem criou o clube pode editá-lo.'},403);
-const data=JSON.parse(group.data);if(data.private)return json({error:'Esta conversa não é um clube.'},400);
+const group=await one('SELECT * FROM records WHERE id=? AND kind=?',String(body.room||''),'room');if(!group||group.owner!==user.id)return json({error:'Somente o administrador do clube pode editá-lo.'},403);
+const data=JSON.parse(group.data);if(data.private)return json({error:'Esta conversa não é um clube.'},400);if(!data.people.includes(user.id)||!await one('SELECT id FROM members WHERE room=? AND user=?',group.id,user.id))return json({error:'Você não participa deste grupo.'},403);
 if(!Array.isArray(body.people)||body.people.some(p=>typeof p!=='string'))return json({error:'Participantes inválidos'},400);
 const additions=[...new Set(body.people)].filter(p=>!data.people.includes(p));if(data.people.length+additions.length>30)return json({error:'O clube pode ter até 30 participantes.'},400);
 if(body.image!==undefined&&!validImage(body.image))return json({error:'Foto inválida'},400);
@@ -105,7 +111,7 @@ if(path==='updates')return json({connected:Boolean(env.TMDB_TOKEN||env.TMDB_API_
 if(path==='logout'){if(env.PUSH&&token)await env.PUSH.logout(token);if(token)await run('DELETE FROM sessions WHERE id=?',token);return json({ok:true},200,{'Set-Cookie':'cine_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0'});}
 if(path==='state'){
 const rows=await all('SELECT * FROM records WHERE owner=? OR room IN (SELECT room FROM members WHERE user=?) OR id IN (SELECT room FROM members WHERE user=?) OR (kind=? AND json_extract(data,?)=?) ORDER BY created',user.id,user.id,user.id,'friend','$.to',user.id);
-const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);const parsed=rows.map(x=>({...x,data:JSON.parse(x.data)}));const hidden=new Map(parsed.filter(r=>r.kind==='chat-hidden'&&r.owner===user.id).map(r=>[r.data.room,r.data.before]));const hiddenMessages=new Set(parsed.filter(r=>r.kind==='message-settings'&&r.owner===user.id&&r.data.hidden).map(r=>r.data.target));const visible=parsed.filter(r=>{if(hiddenMessages.has(r.id))return false;if(r.kind==='room'&&hidden.has(r.id))return parsed.some(m=>m.room===r.id&&['message','poll','event','chat-reopen'].includes(m.kind)&&m.created>hidden.get(r.id));return !r.room||!hidden.has(r.room)||r.created>hidden.get(r.room)});return json({records:visible,people});
+const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);const parsed=rows.map(x=>({...x,data:JSON.parse(x.data)}));const hidden=new Map(parsed.filter(r=>r.kind==='chat-hidden'&&r.owner===user.id).map(r=>[r.data.room,r.data.before]));const joinedRooms=new Set(parsed.filter(r=>r.kind==='room'&&r.data.people?.includes(user.id)).map(r=>r.id));const hiddenMessages=new Set(parsed.filter(r=>r.kind==='message-settings'&&r.owner===user.id&&r.data.hidden).map(r=>r.data.target));const visible=parsed.filter(r=>{if((r.kind==='room'&&!joinedRooms.has(r.id))||(r.room&&!joinedRooms.has(r.room)))return false;if(hiddenMessages.has(r.id))return false;if(r.kind==='room'&&hidden.has(r.id))return parsed.some(m=>m.room===r.id&&['message','poll','event','chat-reopen'].includes(m.kind)&&m.created>hidden.get(r.id));return !r.room||!hidden.has(r.room)||r.created>hidden.get(r.room)});return json({records:visible,people});
 }
 if(path==='friends-feed'){
  const page=Number(url.searchParams.get('page')||0);if(!Number.isInteger(page)||page<0||page>100)return json({error:'Página inválida'},400);

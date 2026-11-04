@@ -1,0 +1,7 @@
+import {CalendarDays,Clock,MapPin,Check,Users} from 'lucide-react';
+import {isUpcomingEvent} from './chat-activity';
+import {eventDateParts} from './event-date';
+export function ConversationEvent({record,entries,user,now,busy,onRespond}){
+ const past=!isUpcomingEvent(record,now),{date,time}=eventDateParts(record.data.date),going=entries.some(v=>v.kind==='rsvp'&&v.data.target===record.id&&v.owner===user.id&&v.data.yes),count=new Set(entries.filter(v=>v.kind==='rsvp'&&v.data.target===record.id&&v.data.yes).map(v=>v.owner)).size;
+ return <section className={'chat-event '+(past?'is-past':'')} aria-label={'Evento: '+record.data.title}><header><span className="eyebrow">{past?'ENCONTRO PASSADO':'SESSÃO MARCADA'}</span><h3>{record.data.title}</h3></header><div className="chat-event-schedule"><div><CalendarDays size={18}/><time dateTime={record.data.date}>{date}</time></div><div><Clock size={17}/><span>{time}</span></div></div><div className="chat-event-place"><MapPin size={18}/><div><small>Local</small><p>{record.data.place}</p></div></div><button type="button" className={'secondary chat-event-response '+(going?'saved':'')} aria-pressed={going} disabled={busy||past} onClick={()=>onRespond(!going)}>{past?'Evento encerrado':going?<><Check size={17}/>Presença confirmada</>:'Confirmar presença'}</button><div className="chat-event-attendance"><Users size={15}/><span>{count} {count===1?'pessoa confirmada':'pessoas confirmadas'}</span></div></section>
+}
