@@ -400,3 +400,30 @@ html,body{overflow-x:hidden;overflow-x:clip}
 @container(max-width:560px){.profile-overview .profile-cover,.profile-overview .profile-cover:has(.profile-banner-image){height:140px;max-height:140px;border-radius:12px}.profile-overview .profile-heading{grid-template-columns:88px minmax(0,1fr);gap:12px;margin-top:-28px;padding:0 12px 20px}.profile-overview .profile-heading>.profile-avatar{width:88px;height:88px;border-width:4px}.profile-overview .profile-heading>div{padding-top:34px}.profile-overview .profile-heading h1{font-size:1.2rem}.profile-overview .profile-heading p{font-size:.875rem}.profile-overview .profile-heading>.secondary{grid-column:1/-1;justify-self:start;margin:2px 0 0}}
 @media(max-width:640px){.rating-editor{padding:14px}.rating-editor .rating-stars-track{gap:4px}.rating-editor .rating-star{flex-basis:42px}.rating-editor .rating-gesture-hint{font-size:.7rem}.friend-profile-banner,.friend-profile-banner:has(img){height:140px;min-height:0;max-height:140px}}
 @media(prefers-reduced-motion:reduce){.rating-editor .rating-star>svg{transition:none}}
+
+/* A short wave and a glint give ratings motion without changing the clear five-star scale. */
+.rating-editor .rating-star-art{position:relative;display:block;width:32px;height:32px;transition:transform .18s cubic-bezier(.2,.8,.25,1.3);font-size:inherit;color:inherit;pointer-events:none}
+.rating-editor .rating-star-art>svg{display:block;width:32px;height:32px}.rating-editor .rating-star.is-tip .rating-star-art{transform:translateY(-3px) scale(1.1)}
+.rating-editor .rating-star-art.is-illuminated>svg{animation:rating-light-wave .38s ease-out backwards;animation-delay:calc(var(--star-index)*35ms)}
+.rating-editor .rating-star-art.is-confirmed:after{content:'';position:absolute;top:-5px;right:-7px;width:9px;height:9px;background:#ffe5a2;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);animation:rating-choice-glint .55s ease-out both;animation-delay:.1s}
+.rating-score-refresh{animation:rating-number-arrive .22s ease-out}
+@keyframes rating-light-wave{0%{transform:scale(.8) rotate(-12deg);filter:brightness(.7)}55%{transform:scale(1.14) rotate(3deg);filter:brightness(1.25)}100%{transform:scale(1) rotate(0);filter:brightness(1)}}
+@keyframes rating-choice-glint{0%{opacity:0;transform:scale(.2) rotate(-30deg)}35%{opacity:1;transform:scale(1.1) rotate(0)}100%{opacity:0;transform:translate(3px,-5px) scale(.4) rotate(25deg)}}
+@keyframes rating-number-arrive{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* Restore the broad cover and balance it with a larger portrait. */
+.profile-overview .profile-cover,.profile-overview .profile-cover:has(.profile-banner-image){height:auto;min-height:220px;max-height:440px;aspect-ratio:12/5}
+.profile-overview .profile-cover:has(.profile-banner-image){display:block;min-height:0;max-height:none;aspect-ratio:auto}
+.profile-overview .profile-cover .profile-banner-image{width:100%;height:auto;object-fit:contain}
+.profile-overview .profile-heading{grid-template-columns:160px minmax(0,1fr) auto;margin-top:-52px;gap:22px}.profile-overview .profile-heading>.profile-avatar{width:160px;height:160px;border-width:6px}.profile-overview .profile-heading>div{padding-top:58px}
+.friend-profile-banner,.friend-profile-banner:has(img){height:auto;min-height:0;max-height:none;aspect-ratio:auto}.friend-profile-banner img{height:auto;object-fit:contain}.friend-profile-card>.profile-avatar{width:144px;height:144px}
+@container(max-width:560px){.profile-overview .profile-cover{min-height:190px;aspect-ratio:12/5}.profile-overview .profile-cover:has(.profile-banner-image){height:auto;min-height:0;max-height:none;aspect-ratio:auto}.profile-overview .profile-heading{grid-template-columns:112px minmax(0,1fr);margin-top:-36px;gap:14px}.profile-overview .profile-heading>.profile-avatar{width:112px;height:112px;border-width:5px}.profile-overview .profile-heading>div{padding-top:42px}}
+
+/* A watchlist ribbon occupies the upper left; favorites remain on the right. */
+.movie-watchlist-badge{position:absolute;left:8px;top:0;z-index:3;display:grid;place-items:center;width:30px;height:38px;padding-bottom:6px;background:#77cae1;color:#102331;clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%);pointer-events:none;filter:drop-shadow(0 2px 3px #0006)}.movie-watchlist-badge>svg{width:18px;height:18px;flex-shrink:0}
+.history-cover .movie-watchlist-badge{left:4px;width:22px;height:28px;padding-bottom:4px}.history-cover .movie-watchlist-badge>svg{width:14px;height:14px}
+
+/* A larger, visible poster on desktop and mobile movie sheets. */
+.movie-modal{max-width:1040px}.movie-modal-content{grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:28px}.detail-poster-wrap{position:relative;width:100%;max-width:240px;align-self:start}.movie-modal .detail-poster{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}.movie-modal-content>.detail-poster-wrap+div{padding-top:12px}
+@media(max-width:48rem){.movie-modal-content{display:block}.detail-poster-wrap{width:min(55%,200px);max-width:200px;margin:0 auto 20px}.movie-modal-content>.detail-poster-wrap+div{padding-top:0}.friend-profile-card>.profile-avatar{width:112px;height:112px}}
+@media(prefers-reduced-motion:reduce){.rating-editor .rating-star-art,.rating-editor .rating-star-art>svg,.rating-score-refresh{animation:none!important;transition:none!important}.rating-editor .rating-star-art.is-confirmed:after{display:none}.rating-editor .rating-star.is-tip .rating-star-art{transform:none}}
