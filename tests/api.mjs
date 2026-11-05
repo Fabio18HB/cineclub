@@ -78,6 +78,15 @@ const extendedMovies=[...largeMovies,{id:200000,title:'Mais um filme'}];
 assert.equal((await request('record',{kind:'list',id:largeList.data.id,data:{...largeData,movies:extendedMovies}},b.cookie)).status,404);
 assert.equal((await request('record',{kind:'list',id:largeList.data.id,data:{...largeData,movies:extendedMovies}},a.cookie)).status,200);
 assert.deepEqual((await request('state',undefined,a.cookie)).data.records.find(r=>r.id===largeList.data.id).data.movies,extendedMovies,'existing large lists can grow without truncation');
+const withoutFirst=extendedMovies.filter(movie=>movie.id!==largeMovies[0].id);
+assert.equal((await request('record',{kind:'list',id:largeList.data.id,data:{...largeData,movies:withoutFirst}},a.cookie)).status,200);
+const afterRemoval=(await request('state',undefined,a.cookie)).data.records;
+assert.deepEqual(afterRemoval.find(r=>r.id===largeList.data.id).data,{...largeData,movies:withoutFirst},'removing one movie preserves every other movie and list settings');
+assert(afterRemoval.some(r=>r.id===secondList.data.id),'other lists remain available');
+assert.equal((await request('record',{kind:'list',id:secondList.data.id,data:{name:'Outra coleção',public:false,movies:[largeMovies[0]]}},a.cookie)).status,200);
+assert.equal((await request('record',{kind:'list',id:secondList.data.id,data:{name:'Outra coleção',public:false,movies:[]}},a.cookie)).status,200);
+assert.deepEqual((await request('state',undefined,a.cookie)).data.records.find(r=>r.id===secondList.data.id).data.movies,[],'removing the last movie keeps an empty list');
+
 assert.equal((await request('record',{kind:'review',data:{text:'x'.repeat(12001)}},a.cookie)).status,400,'other records retain their size limits');
 console.log('PASS: create/read/update lists with 1000+ movies, preserving complete data, ownership and privacy while retaining other payload limits.');
 
