@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readCollectionVisits,saveCollectionVisit,compareCollectionVisits} from '../lib/collection-recency.js';
+const data=new Map(),storage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
+const lists=[{id:'old',created:1},{id:'new',created:30},{id:'other',created:15}];
+assert.deepEqual([...lists].sort((a,b)=>compareCollectionVisits(a,b)).map(x=>x.id),['new','other','old']);
+let visits=saveCollectionVisit(storage,'alice','old',{},100);
+assert.equal([...lists].sort((a,b)=>compareCollectionVisits(a,b,visits))[0].id,'old');
+visits=saveCollectionVisit(storage,'alice','other',visits,200);
+assert.deepEqual([...lists].sort((a,b)=>compareCollectionVisits(a,b,visits)).map(x=>x.id),['other','old','new']);
+visits=saveCollectionVisit(storage,'alice','old',visits,300);
+assert.equal([...lists].sort((a,b)=>compareCollectionVisits(a,b,readCollectionVisits(storage,'alice')))[0].id,'old');
+assert.deepEqual(readCollectionVisits(storage,'bob'),{});
+assert.deepEqual(lists.map(x=>x.id),['old','new','other']);
+assert.deepEqual(readCollectionVisits({getItem:()=>'{broken'},'alice'),{});
+assert.deepEqual(readCollectionVisits({getItem:()=>'{"bad":"x","ok":3,"negative":-1}'},'alice'),{ok:3});
+assert.deepEqual(readCollectionVisits(undefined,'alice'),{});
+assert.equal(saveCollectionVisit(undefined,'alice','old',{},10).old,10);
+console.log('PASS: last-opened ordering, reopening, persisted account-specific visits, creation fallback and unavailable/corrupt storage.');
