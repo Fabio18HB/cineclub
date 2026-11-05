@@ -69,6 +69,18 @@ assert.equal((await request('record',{kind:'list',id:secondList.data.id,data:{na
 assert.equal((await request('record',{kind:'list',id:secondList.data.id,data:{name:'  Outra   coleção ',public:false,movies:[]}},a.cookie)).status,200,'saving the same list name is allowed');
 if(remote){const concurrent=await Promise.all([1,2].map(()=>request('record',{kind:'list',data:{name:'Concorrência do mesmo nome',public:false,movies:[]}},a.cookie)));assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,409]);}
 console.log('PASS: per-owner list name uniqueness, case/space normalization, rename conflicts, self-renames and invalid names.');
+const largeMovies=Array.from({length:1000},(_,i)=>({id:100000+i,title:'Filme da coleção '+i,poster:'/poster.jpg',year:2000,overview:'Uma sinopse que ultrapassa com folga o antigo limite de dados. '.repeat(5)}));
+const largeData={name:'Coleção grande',public:false,movies:largeMovies};assert(JSON.stringify(largeData).length>12000);
+const largeList=await request('record',{kind:'list',data:largeData},a.cookie);assert.equal(largeList.status,200,'large lists can be created');
+assert.deepEqual((await request('state',undefined,a.cookie)).data.records.find(r=>r.id===largeList.data.id).data.movies,largeMovies,'all movie data survives saving');
+assert(!(await request('state',undefined,b.cookie)).data.records.some(r=>r.id===largeList.data.id),'large private lists remain private');
+const extendedMovies=[...largeMovies,{id:200000,title:'Mais um filme'}];
+assert.equal((await request('record',{kind:'list',id:largeList.data.id,data:{...largeData,movies:extendedMovies}},b.cookie)).status,404);
+assert.equal((await request('record',{kind:'list',id:largeList.data.id,data:{...largeData,movies:extendedMovies}},a.cookie)).status,200);
+assert.deepEqual((await request('state',undefined,a.cookie)).data.records.find(r=>r.id===largeList.data.id).data.movies,extendedMovies,'existing large lists can grow without truncation');
+assert.equal((await request('record',{kind:'review',data:{text:'x'.repeat(12001)}},a.cookie)).status,400,'other records retain their size limits');
+console.log('PASS: create/read/update lists with 1000+ movies, preserving complete data, ownership and privacy while retaining other payload limits.');
+
 assert(!(await request('state',undefined,b.cookie)).data.records.some(x=>x.id===list.data.id));
 assert.equal((await request('public-profile?id='+a.data.user.id,undefined,b.cookie)).data.lists.length,0);
 assert.equal((await request('record',{kind:'list',id:list.data.id,data:{name:'roubada'}},b.cookie)).status,404);
