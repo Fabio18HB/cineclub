@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {providerKey,uniqueStreamingServices} from '../lib/streaming-services.js';
+const offers=[{name:'Amazon',type:'buy',url:'https://amazon.test/film/buy'},{name:'Apple TV',type:'rent',url:'https://apple.test/film'},{name:'Amazon',type:'rent',url:'https://amazon.test/film/rent'},{name:'AppleTV',type:'buy',url:'https://apple.test/film'},{name:'HBO Max',type:'sub',url:'https://max.test/film'},{name:'MAX (Via Amazon Prime)',type:'sub',url:'https://prime.test/max/film'},{name:'Prime Video',type:'sub',url:'https://prime.test/film'},{name:'Disney+',type:'sub',url:'https://disney.test/film'}];
+const result=uniqueStreamingServices(offers);
+assert.equal(result.length,4);
+assert.equal(result.find(o=>providerKey(o.name)==='amazon').url,'https://prime.test/film');
+assert.equal(result.find(o=>providerKey(o.name)==='appletv').url,'https://apple.test/film');
+assert.equal(result.find(o=>providerKey(o.name)==='max').url,'https://max.test/film');
+assert.equal(result.find(o=>providerKey(o.name)==='disney+').url,'https://disney.test/film');
+assert.equal(offers.length,8);assert.deepEqual(uniqueStreamingServices(),[]);
+assert.equal(uniqueStreamingServices([{name:'Amazon',type:'buy',url:'https://amazon.test/film'}]).length,1);
+console.log('PASS: one icon per streaming service across rental, purchase and subscription; direct film links preserved.');
