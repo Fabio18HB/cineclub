@@ -16,6 +16,7 @@ const url=new URL(req.url),path=url.pathname.slice(5),db=env.DB;
 const one=(sql,...a)=>db.prepare(sql).bind(...a).first();
 const all=async(sql,...a)=>(await db.prepare(sql).bind(...a).all()).results;
 const run=(sql,...a)=>db.prepare(sql).bind(...a).run();
+const sharedSettings=async owner=>(await Promise.all(['social-preferences','ranking-visibility'].map(kind=>all('SELECT * FROM records WHERE owner=? AND kind=?',owner,kind)))).flat().map(r=>({...r,data:JSON.parse(r.data)}));
 const token=req.headers.get('cookie')?.match(/(?:^|; )cine_session=([^;]+)/)?.[1];
 const session=token?await one('SELECT * FROM sessions WHERE id=? AND expires>?',token,Date.now()):null;
 const user=session?(['record','remove','state','read-room','friends-feed'].includes(path)?{id:session.user}:await one('SELECT id,name,email,bio FROM users WHERE id=?',session.user)):null;
@@ -120,7 +121,7 @@ if(path==='friends-feed'){
  const ids=new Set(ownRecords.filter(r=>r.kind==='friend'&&r.data.accepted===true).map(r=>r.owner===user.id?r.data.to:r.owner));
  const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);
  const friends=people.filter(p=>ids.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name));const batch=friends.slice(page*12,page*12+12),friendData=[];let cursor=0;
- await Promise.all(Array.from({length:Math.min(3,batch.length)},async()=>{while(cursor<batch.length){const person=batch[cursor++];if(await isBlocked(person.id))continue;const settings=(await all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'social-preferences')).map(r=>({...r,data:JSON.parse(r.data)})),pref=socialPreferences(settings,person.id);
+ await Promise.all(Array.from({length:Math.min(3,batch.length)},async()=>{while(cursor<batch.length){const person=batch[cursor++];if(await isBlocked(person.id))continue;const settings=await sharedSettings(person.id),pref=socialPreferences(settings,person.id);
  const kinds=['mark',...(pref.reviews?['review']:[]),...(pref.ranking?['my-ranking','monthly-ranking']:[])];const result=await Promise.all(kinds.map(kind=>all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,kind)));friendData.push({person,records:[...settings,...result.flat().map(r=>({...r,data:JSON.parse(r.data)}))]});}}));
  return json({...buildSocialFeed({viewer:user.id,ownRecords,friendData}),friendCount:friends.length,nextPage:(page+1)*12<friends.length?page+1:null});
 }
@@ -152,7 +153,7 @@ if(path==='message-action'){
  return json({ok:true});
 }
 if(path==='record'){
-const kind=body.kind,data=body.data||{},room=String(body.room||'');if(!['mark','list','follow','review','history','message','poll','vote','event','rsvp','preferences','monthly-ranking','my-ranking','social-preferences'].includes(kind))return json({error:'Operação inválida'},400);
+const kind=body.kind,data=body.data||{},room=String(body.room||'');if(!['mark','list','follow','review','history','message','poll','vote','event','rsvp','preferences','monthly-ranking','my-ranking','social-preferences','ranking-visibility'].includes(kind))return json({error:'Operação inválida'},400);
 if(kind==='list'){
  const name=cleanListName(data.name);if(!name||name.length>80)return json({error:'Escolha um nome de 1 a 80 caracteres para a lista.'},400);
  if(room)return json({error:'As listas pertencem ao seu perfil.'},400);
@@ -162,6 +163,7 @@ if(kind==='list'){
  data.name=name;
 }
 if(kind==='social-preferences'&&(room||['activity','watchlist','ranking','reviews'].some(key=>typeof data[key]!=='boolean')||Object.keys(data).some(key=>!['activity','watchlist','ranking','reviews'].includes(key))))return json({error:'Preferências de compartilhamento inválidas'},400);
+if(kind==='ranking-visibility'&&(room||typeof data.public!=='boolean'||Object.keys(data).some(key=>key!=='public')))return json({error:'Visibilidade do ranking inválida'},400);
 if(kind==='my-ranking'&&room)return json({error:'O ranking pessoal não pertence a uma conversa'},400);
 if(kind==='monthly-ranking'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(data.month||''))return json({error:'Mês inválido'},400);
 if(['monthly-ranking','my-ranking'].includes(kind)&&(!Array.isArray(data.movies)||data.movies.length>10||data.movies.some(m=>!Number.isSafeInteger(m.id)||m.id<=0||typeof m.title!=='string')||new Set(data.movies.map(m=>m.id)).size!==data.movies.length))return json({error:'Ranking inválido. Escolha até 10 filmes diferentes.'},400);
@@ -192,8 +194,8 @@ if(path==='public-profile'){
  if(person.id!==user.id&&await isBlocked(person.id))return json({person:{id:person.id},lists:[],friendFilms:null,watchlist:null,ranking:null,reviews:null,unavailable:true});
  const own=person.id===user.id;
  const friendship=own?null:await one('SELECT id FROM records WHERE kind=? AND json_extract(data,?)=1 AND ((owner=? AND json_extract(data,?)=?) OR (owner=? AND json_extract(data,?)=?))','friend','$.accepted',user.id,'$.to',person.id,person.id,'$.to',user.id);
- const sharing=socialPreferences((await all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,'social-preferences')).map(r=>({...r,data:JSON.parse(r.data)})),person.id),allowed=Boolean(own||friendship);
- const visibility={activity:allowed&&(own||sharing.activity),watchlist:allowed&&(own||sharing.watchlist),ranking:allowed&&(own||sharing.ranking),reviews:allowed&&(own||sharing.reviews)};
+ const sharing=socialPreferences(await sharedSettings(person.id),person.id),allowed=Boolean(own||friendship);
+ const visibility={activity:allowed&&(own||sharing.activity),watchlist:allowed&&(own||sharing.watchlist),ranking:own||sharing.rankingPublic===true||(allowed&&sharing.ranking),reviews:allowed&&(own||sharing.reviews)};
  const [banner,photo,lists,markRows,rankRows,legacyRows,reviewRows]=await Promise.all([
   one('SELECT data FROM records WHERE owner=? AND kind=? ORDER BY created DESC LIMIT 1',person.id,'banner'),one('SELECT data FROM records WHERE owner=? AND kind=? ORDER BY created DESC LIMIT 1',person.id,'avatar'),
   all('SELECT * FROM records WHERE owner=? AND kind=? AND json_extract(data,?)=1',person.id,'list','$.public'),
