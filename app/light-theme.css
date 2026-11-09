@@ -1,14 +1,14 @@
 /* Daylight companion to the classic blue-and-gold cultural canvas. */
 :root[data-theme=light]{
  --bg:#faf9f5;--surface:#fffefa;--surface2:#eaf0f7;--sidebar:#f4f6f9;
- --text:#19364f;--muted:#526b7d;--line:#7893ab40;--shadow:0 20px 65px #21496b20;
+ --text:#102f49;--muted:#38556c;--line:#7893ab70;--shadow:0 20px 65px #21496b20;
  --green:#a16b0d;--green-text:#fffdf7;
  --palette-navy:#214f7b;--palette-royal:#326a9f;--palette-blue:#3c75aa;
  --palette-sky:#4289b4;--palette-cyan:#2c7188;--palette-slate:#526b7d;
  --palette-midnight:#19364f;--palette-teal:#31736e;--palette-wine:#783a4a;
  --palette-orange:#edc36b;--palette-gold:#a87617;--palette-cream:#f2e5bc;
  --painted-night-image:url('/culture-daylight.webp');
- --painted-night-shade:rgba(255,254,250,.12);color-scheme:light;
+ --painted-night-shade:rgba(238,246,252,.03);color-scheme:light;
 }
 
 /* Position the search beside the navigation, with account actions at the right. */
@@ -118,4 +118,56 @@
 @media(max-width:48rem){
  :root[data-theme=light]{--painted-night-image:url('/culture-daylight-mobile.webp')}
  :root[data-theme=light] .cinema-hero .hero-copy{background:#122939}
+}
+
+/* A fuller painted canvas, with distinct reading surfaces and stronger hierarchy. */
+:root[data-theme=light] .intro,
+:root[data-theme=light] .page-heading{
+ background:linear-gradient(110deg,#edf5fbe8,#e3eef8cc 70%,#f4e4bdd4);
+ border:1px solid #6f94b16b;border-left:4px solid #b98424;border-radius:14px;
+ padding:20px 22px;box-shadow:0 5px 18px #14395712;
+}
+:root[data-theme=light] .intro h1,
+:root[data-theme=light] .page-heading h1,
+:root[data-theme=light] .section-heading h2{color:#102f49;font-weight:800}
+:root[data-theme=light] .intro p,
+:root[data-theme=light] .page-heading p{color:#34516a;font-weight:500}
+:root[data-theme=light] .intro .eyebrow,
+:root[data-theme=light] .page-heading .eyebrow,
+:root[data-theme=light] .section-heading .eyebrow{color:#254e71;font-weight:800}
+:root[data-theme=light] .section-heading{
+ background:linear-gradient(105deg,#edf5fbed,#e3eef8d9);border:1px solid #8daac570;
+ border-left:4px solid #b98424;border-radius:12px;padding:15px 18px;
+ box-shadow:0 4px 15px #1439570c;
+}
+:root[data-theme=light] .section-heading .text-button{font-weight:750;color:#123e66}
+:root[data-theme=light] .primary{
+ background:linear-gradient(135deg,#f1ca65,#e6b33e);color:#102f49;
+ border-color:#ac781d;box-shadow:0 4px 12px #70501626;font-weight:800;
+}
+:root[data-theme=light] .secondary{border-color:#7d9fbb;color:#163f62;font-weight:700}
+:root[data-theme=light] .category-tabs{background:#eaf3fbe8;border:1px solid #8ba8c16b;border-radius:12px;padding:12px 14px 0}
+:root[data-theme=light] .category-tabs button{font-weight:650;color:#375570}
+:root[data-theme=light] .category-tabs button.selected{color:#102f49;font-weight:800}
+:root[data-theme=light] .category-tabs>small{color:#34516a}
+:root[data-theme=light] .movie-card{
+ background:linear-gradient(155deg,#f6fafff5,#e7f0f9f2);border:1px solid #8daac587;
+ border-radius:13px;padding:8px 8px 12px;box-shadow:0 6px 20px #1439571c;
+}
+:root[data-theme=light] .movie-title{color:#102f49;font-weight:800}
+:root[data-theme=light] .movie-meta{color:#3b5870;font-weight:500}
+:root[data-theme=light] .sidebar nav button{color:#2a4a65;font-weight:650}
+:root[data-theme=light] .sidebar nav button.active{background:#cadfed;color:#102f49;box-shadow:inset 4px 0 #b18122}
+:root[data-theme=light] .topbar .search{border-color:#7c9fb9;box-shadow:0 2px 8px #14395712}
+:root[data-theme=light] .topbar input::placeholder{color:#3a5870}
+:root[data-theme=light] .topbar .bell{color:#163f62}
+@media(max-width:48rem){
+ :root[data-theme=light] .intro,:root[data-theme=light] .page-heading{padding:18px 15px}
+ :root[data-theme=light] .section-heading{padding:13px 12px;gap:10px}
+ :root[data-theme=light] .category-tabs{padding-inline:10px}
+ :root[data-theme=light] .movie-card{padding:6px 6px 10px}
+}
+
+@media(max-width:48rem){
+ :root[data-theme=light] .home-account-actions button{padding:12px 10px;white-space:nowrap;gap:7px}
 }
