@@ -34,9 +34,17 @@ test('saga endpoint returns every collection film, including more than one page 
 });
 test('saved sagas are immediately available without an upstream connection',async()=>{
  const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=sagas'),{});const d=await r.json();
- assert.equal(r.status,200);assert.equal(d.stale,true);assert.equal(d.results.length,6);assert.equal(d.results.find(s=>s.id===1241).parts.length,8);
+ assert.equal(r.status,200);assert.equal(d.stale,true);assert.equal(d.results.length,sagaDefinitions.length);assert.equal(d.results.find(s=>s.id===1241).parts.length,8);
 });
 test('collection failures preserve every saved saga and all eight Harry Potter movies',async()=>{
  const original=globalThis.fetch;globalThis.fetch=async()=>{throw Error('offline')};
- try{const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=sagas&lang=es-ES'),{TMDB_API_KEY:'test'});const d=await r.json();assert.equal(r.status,200);assert.equal(d.stale,true);assert.equal(d.results.length,6);assert.equal(d.results.find(s=>s.id===1241).parts.length,8)}finally{globalThis.fetch=original}
+ try{const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=sagas&lang=es-ES'),{TMDB_API_KEY:'test'});const d=await r.json();assert.equal(r.status,200);assert.equal(d.stale,true);assert.equal(d.results.length,sagaDefinitions.length);assert.equal(d.results.find(s=>s.id===1241).parts.length,8)}finally{globalThis.fetch=original}
+});
+test('all curated sagas have a complete non-empty saved collection and unique identities',async()=>{
+ const {fallbackSagas}=await import('../lib/saga-catalog.js');
+ assert.equal(fallbackSagas.length,24);
+ assert.deepEqual(fallbackSagas.map(s=>s.id),sagaDefinitions.map(s=>s.id));
+ assert.equal(new Set(fallbackSagas.map(s=>s.id)).size,24);
+ for(const saga of fallbackSagas){assert.ok(saga.parts.length>1,saga.title);assert.equal(new Set(saga.parts.map(m=>m.id)).size,saga.parts.length,saga.title)}
+ assert.equal(fallbackSagas.find(s=>s.id===2344).parts.length,4);
 });
