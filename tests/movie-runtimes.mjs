@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {runtimesResponse} from '../lib/movie-runtimes.js';
+let calls=0,active=0,peak=0;const fetcher=async url=>{calls++;active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,2));active--;const id=Number(url.pathname.split('/').at(-1));if(id===90003)return new Response('',{status:500});return Response.json({runtime:id===90002?0:142})};
+const env={TMDB_API_KEY:'test-private-key'};
+let r=await runtimesResponse(new Request('https://cine.test/api/runtimes?ids=90001,90001,90002,90003'),env,fetcher,null);let d=await r.json();assert.equal(d.runtimes['90001'],142);assert.equal(d.runtimes['90002'],null);assert.deepEqual(d.failed,[90003]);assert.equal(calls,3);assert(!JSON.stringify(d).includes('test-private-key'));
+await runtimesResponse(new Request('https://cine.test/api/runtimes?ids=90001'),env,fetcher,null);assert.equal(calls,3,'known duration is cached');
+for(const ids of ['','0','1,bad',Array.from({length:19},(_,i)=>i+1).join(',')])assert.equal((await runtimesResponse(new Request('https://cine.test/api/runtimes?ids='+ids),env,fetcher,null)).status,400);
+assert.equal((await runtimesResponse(new Request('https://cine.test/api/runtimes?ids=9'),{},fetcher,null)).status,503);
+assert.equal((await runtimesResponse(new Request('https://cine.test/api/runtimes?ids=9',{method:'POST'}),env,fetcher,null)).status,405);
+await runtimesResponse(new Request('https://cine.test/api/runtimes?ids='+Array.from({length:18},(_,i)=>91000+i).join(',')),env,fetcher,null);assert(peak<=6);
+console.log('PASS: duration metadata validation, caching, missing/failed data, bounded concurrency and no credential exposure.');

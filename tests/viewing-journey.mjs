@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {journeyProgress,journeyLevels,viewingSummary,uniqueWatchedMovies,cinemaTime} from '../lib/viewing-progress.js';
+const films=[{id:1,runtime:100},{id:1,runtime:100},{id:2},{id:3,runtime:0},{id:4,runtime:-2},{id:'bad',runtime:20}];
+assert.deepEqual(viewingSummary(films,{2:150}),{minutes:250,known:2,total:4,missing:2});
+assert.equal(viewingSummary([{id:1,runtime:1},{id:1,runtime:100}],{1:120}).minutes,120);
+assert.equal(viewingSummary([{id:2}],{2:150}).minutes,150);
+assert.equal(viewingSummary([]).minutes,0);assert.equal(uniqueWatchedMovies([{id:1},{id:1,runtime:100}])[0].runtime,100);
+assert.equal(journeyProgress(599).index,0);assert.equal(journeyProgress(600).index,1);assert.equal(journeyProgress(600).percent,0);assert.equal(journeyProgress(3000).index,2);
+for(const [i,level] of journeyLevels.entries())assert.equal(journeyProgress(level.minutes).index,i);
+assert.equal(journeyProgress(999999).percent,100);assert.equal(journeyProgress(999999).next,undefined);
+assert.equal(cinemaTime(100),'1 h 40 min');assert.equal(cinemaTime(60),'1 h');assert.equal(cinemaTime(0),'0 min');
+assert.equal(viewingSummary(films.filter(f=>f.id!==1),{2:150}).minutes,150,'unmarking decreases the total');
+console.log('PASS: exact minutes, deduplication, missing runtimes, removal, level boundaries and display.');
