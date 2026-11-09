@@ -574,3 +574,5 @@ html,body{overflow-x:hidden;overflow-x:clip}
 @media(prefers-reduced-motion:reduce){.saga-card:hover{transform:none}}
 .cinema-hero-placeholder{background:#122939;color:#faf6dc}
 .cinema-hero-placeholder p{color:#d8e7ea}
+.saga-refresh-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:10px 14px;border-radius:10px;margin-bottom:18px;font-size:.875rem}
+@media(max-width:600px){.category-tabs:has(button[data-saga-tab]){align-items:flex-start;flex-direction:column;gap:8px}.category-tabs:has(button[data-saga-tab])>div{width:100%;gap:0;justify-content:space-between;flex-wrap:wrap}.category-tabs:has(button[data-saga-tab]) button{font-size:.8125rem;padding-inline:4px}}
