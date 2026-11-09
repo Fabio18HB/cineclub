@@ -1,0 +1,121 @@
+/* Daylight companion to the classic blue-and-gold cultural canvas. */
+:root[data-theme=light]{
+ --bg:#faf9f5;--surface:#fffefa;--surface2:#eaf0f7;--sidebar:#f4f6f9;
+ --text:#19364f;--muted:#526b7d;--line:#7893ab40;--shadow:0 20px 65px #21496b20;
+ --green:#a16b0d;--green-text:#fffdf7;
+ --palette-navy:#214f7b;--palette-royal:#326a9f;--palette-blue:#3c75aa;
+ --palette-sky:#4289b4;--palette-cyan:#2c7188;--palette-slate:#526b7d;
+ --palette-midnight:#19364f;--palette-teal:#31736e;--palette-wine:#783a4a;
+ --palette-orange:#edc36b;--palette-gold:#a87617;--palette-cream:#f2e5bc;
+ --painted-night-image:url('/culture-daylight.webp');
+ --painted-night-shade:rgba(255,254,250,.12);color-scheme:light;
+}
+
+/* Position the search beside the navigation, with account actions at the right. */
+.topbar>.search{margin-left:0}
+.topbar>.bell{margin-left:auto;flex-shrink:0}
+:root[data-theme=light] .main-wrap:before{opacity:1;background-color:#fcfaf5}
+:root[data-theme=light] .sidebar{background:#f4f6f9;border-color:#b8cada;box-shadow:3px 0 20px #21496b06}
+:root[data-theme=light] .sidebar .brand{color:#193e60}
+:root[data-theme=light] .sidebar .nav-label{color:#57718a}
+:root[data-theme=light] .sidebar nav button{color:#405f78}
+:root[data-theme=light] .sidebar nav button:not(.active):hover{background:#e6eef6;color:#214f7b}
+:root[data-theme=light] .sidebar nav button.active{background:#dfeaf5;color:#214f7b;box-shadow:inset 3px 0 #bc8b2a}
+:root[data-theme=light] .sidebar-line,:root[data-theme=light] .sidebar .sidebar-line{background:#adbfce80}
+:root[data-theme=light] .topbar,:root[data-theme=light] .main-wrap>.topbar{background:#fffefbf5;color:#19364f;border-bottom:1px solid #b6cadb;box-shadow:0 3px 16px #21496b09}
+:root[data-theme=light] .topbar .breadcrumbs,:root[data-theme=light] .topbar .breadcrumbs b{color:#385f80}
+:root[data-theme=light] .topbar .search{background:#ffffff;border-color:#b5c9d9;color:#356886;box-shadow:0 2px 6px #21496b06;border-radius:11px}
+:root[data-theme=light] .topbar input{color:#19364f}
+:root[data-theme=light] .topbar input::placeholder{color:#577184;opacity:1}
+:root[data-theme=light] .search-submit{color:#285e83}
+:root[data-theme=light] .topbar .bell{color:#285779}
+:root[data-theme=light] .topbar .bell:hover{background:#eaf1f8;border-radius:10px}
+:root[data-theme=light] .topbar>.avatar.small{color:#204b70;background:#dce9f4;border:1px solid #b9cfdf}
+
+/* Ivory surfaces, ink-blue type, and a warm gold primary action. */
+:root[data-theme=light] .panel,:root[data-theme=light] .modal,:root[data-theme=light] .social-card,:root[data-theme=light] .collection-card{background:#fffefbf5;border-color:#aec3d66b;box-shadow:0 9px 28px #244e7010}
+:root[data-theme=light] .primary{background:linear-gradient(135deg,#f0ce80,#e7b65b);color:#19364f;border:1px solid #c59a45;font-weight:700;box-shadow:0 3px 9px #af7b2015}
+:root[data-theme=light] .primary:hover:not(:disabled){background:#edc36b}
+:root[data-theme=light] .secondary{background:#e9f0f8;border-color:#b8cbdd;color:#214f7b}
+:root[data-theme=light] .secondary:hover:not(:disabled){background:#dde9f5;border-color:#739bbd}
+:root[data-theme=light] .eyebrow,:root[data-theme=light] .text-button{color:#2f6585}
+:root[data-theme=light] .category-tabs button{color:#4c667e}
+:root[data-theme=light] .category-tabs button.selected{color:#214f7b}
+:root[data-theme=light] .category-tabs button.selected:after{background:#b17b1b}
+:root[data-theme=light] .poster{border-color:#a5bdd2;box-shadow:0 7px 17px #244e7018}
+:root[data-theme=light] .movie-title{color:#19364f}
+:root[data-theme=light] .movie-meta{color:#4f697e}
+:root[data-theme=light] .filters,:root[data-theme=light] .catalog-filters{background:#fffefbf5;border-color:#b4c9db;box-shadow:0 5px 16px #244e700b}
+:root[data-theme=light] .catalog-filter-control{background:#edf3f9;border-color:#bccddd;color:#214f7b}
+:root[data-theme=light] .form-modal input:not([type=checkbox]):not([type=radio]),:root[data-theme=light] .form-modal textarea,:root[data-theme=light] .form-modal select{background:#f1f5fa;border-color:#b7cbdc;color:#19364f}
+:root[data-theme=light] .form-modal input::placeholder,:root[data-theme=light] .form-modal textarea::placeholder{color:#61798c}
+:root[data-theme=light] .form-modal .list-picker-search input,:root[data-theme=light] .form-modal .recommend-search input{background:transparent}
+:root[data-theme=light] .setting-row{border-color:#c0cfdc80}
+:root[data-theme=light] .pwa-install{background:linear-gradient(120deg,#eaf2f8dd,#fff4d8cc);border:1px solid #bbcddd;border-radius:13px;padding:18px;margin:18px 0}
+:root[data-theme=light] .profile-cover{background:linear-gradient(90deg,#e7eff850,#fff4d81f),var(--painted-night-image) center/cover,#eaf0f6}
+:root[data-theme=light] .member-profile-cover{background:linear-gradient(120deg,#d9e7f144,#fff4d833),var(--painted-night-image) center/cover}
+:root[data-theme=light] .profile-avatar{border-color:#fffefb;box-shadow:0 0 0 1px #b6cddd,0 8px 24px #244e701a}
+
+/* Film artwork remains cinematic while the surrounding app is light. */
+:root[data-theme=light] .cinema-hero{border-color:#93b1c8;box-shadow:0 12px 30px #244e7022;color:#faf6dc}
+:root[data-theme=light] .cinema-hero .hero-copy,:root[data-theme=light] .cinema-hero h2{color:#faf6dc}
+:root[data-theme=light] .cinema-hero .hero-copy p,:root[data-theme=light] .cinema-hero .hero-info{color:#d8e7ea}
+:root[data-theme=light] .cinema-hero .eyebrow,:root[data-theme=light] .cinema-hero .hero-kicker,:root[data-theme=light] .cinema-hero .hero-tag{color:#f6d58a}
+:root[data-theme=light] .cinema-hero .glass{color:#fff6da;border-color:#a6c9dd8a;background:#15354ce6}
+
+/* Match the newer social, chat and collection surfaces to the light canvas. */
+:root[data-theme=light] .social-hub-v2 .social-intro,:root[data-theme=light] .friends-manage-intro{background:radial-gradient(ellipse at 100% 0,#d4e5f670,transparent 65%),linear-gradient(120deg,#fffdf8,#f2f7fc);border-color:#b7cddd}
+:root[data-theme=light] .social-hub-v2 .social-intro h1 em{color:#a56e13}
+:root[data-theme=light] .social-hub-v2 .social-tabs>button.selected{background:linear-gradient(120deg,#f8edd1,#e9f1f9);border-color:#bc9550;color:#214f7b}
+:root[data-theme=light] .social-hub-v2 .social-action-label{color:#315e7b;background:#edf3f8}
+:root[data-theme=light] .social-hub-v2 .social-review{background:#f3f6f9}
+:root[data-theme=light] .social-hub-v2 .social-session-card{background:linear-gradient(140deg,#fffefb,#edf5f8)!important}
+:root[data-theme=light] .social-hub-v2 .social-card-stamp{color:#396d83}
+:root[data-theme=light] .friends-screen-v2 .friends-contact-row{background:#fffefbf5;border-color:#b6cddd80}
+:root[data-theme=light] .bubble.incoming{background:#fffefb;color:#19364f;border-color:#b7cadb}
+:root[data-theme=light] .bubble.outgoing{background:#dfedf8;color:#19364f;border-color:#afc9dd}
+:root[data-theme=light] .bubble.outgoing small,:root[data-theme=light] .bubble.outgoing .bubble-time{color:#4f6c80}
+:root[data-theme=light] .bubble .chat-recommendation-film{background:#ffffff80;border-color:#9fbfd4;color:#19364f}
+:root[data-theme=light] .bubble .chat-recommendation-kicker,:root[data-theme=light] .bubble .chat-recommendation-note>svg{color:#2c7188}
+:root[data-theme=light] .bubble .chat-recommendation-copy>small{color:#526b7d}
+:root[data-theme=light] .bubble .chat-recommendation-open{color:#865909}
+:root[data-theme=light] .message-action-menu{background:#fffefb;color:#19364f;border-color:#b7cadb}
+:root[data-theme=light] .conversation-header,:root[data-theme=light] .conversation-compose{background:#f7f9fc;border-color:#b7cadb}
+:root[data-theme=light] .list-picker-film,:root[data-theme=light] .recommend-film-preview{background:#edf3f9;border-color:#b7cddd}
+:root[data-theme=light] .list-picker-option.is-added{background:#fbf2dd;border-color:#b98c3b}
+:root[data-theme=light] .list-picker-option.is-added small{color:#81580f}
+:root[data-theme=light] .collection-privacy-choice>.privacy-option.selected{background:#fcf4e2;border-color:#b78a30}
+
+/* The personal awards stage and viewing passport also have a daylight edition. */
+:root[data-theme=light] .personal-ranking-v4{background:radial-gradient(ellipse at 50% 20%,#f4dfaa35,transparent 65%),linear-gradient(145deg,#fffef9,#edf3fa);color:#19364f;border-color:#b7cadb}
+:root[data-theme=light] .rank-heading-icon{color:#986b16;border-color:#b7954b70;background:#f8edcf}
+:root[data-theme=light] .rank-heading .eyebrow,:root[data-theme=light] .rank-intro,:root[data-theme=light] .rank-sharing>small,:root[data-theme=light] .rank-organize>span{color:#526b7d}
+:root[data-theme=light] .rank-sharing>label{background:#fffefb;border-color:#b7cadb;color:#526b7d}
+:root[data-theme=light] .rank-sharing select{background:transparent;color:#214f7b;color-scheme:light}
+:root[data-theme=light] .rank-sharing select option{background:#fffefb;color:#19364f}
+:root[data-theme=light] .rank-organize{border-color:#b7cadb80}
+:root[data-theme=light] .rank-organize>button{color:#315e7b;background:#fffefb;border-color:#a9c1d5}
+:root[data-theme=light] .rank-organize>button[aria-pressed=true]{background:#eed298;color:#19364f;border-color:#b89857}
+:root[data-theme=light] .rank-awards-stage{background:radial-gradient(ellipse at 50% 10%,#edcc7d24,transparent 70%)}
+:root[data-theme=light] .rank-stage-title{color:#896416}
+:root[data-theme=light] .rank-finalist-1{--award:#9b711c;--award-line:#ad863d60}
+:root[data-theme=light] .rank-finalist-2{--award:#5f7d91;--award-line:#7c99ac60}
+:root[data-theme=light] .rank-finalist-3{--award:#a56a40;--award-line:#b1855a70}
+:root[data-theme=light] .rank-finalist-plaque{background:linear-gradient(180deg,#e2edf555,transparent)}
+:root[data-theme=light] .rank-finalist-1 .rank-finalist-plaque{background:linear-gradient(180deg,#eed59a25,transparent)}
+:root[data-theme=light] .rank-finalist-plaque strong,:root[data-theme=light] .rank-credit-copy strong{color:#19364f}
+:root[data-theme=light] .rank-finalist-plaque small,:root[data-theme=light] .rank-credit-copy small,:root[data-theme=light] .rank-footer,:root[data-theme=light] .rank-footer>small{color:#526b7d}
+:root[data-theme=light] .rank-footer strong{color:#214f7b}
+:root[data-theme=light] .rank-edit-controls,:root[data-theme=light] .rank-credits>li{background:#fffefba8;border-color:#b6cddd80}
+:root[data-theme=light] .rank-edit-controls>button{color:#426783;border-color:#b7cddd}
+:root[data-theme=light] .rank-edit-controls>button:hover:not(:disabled){background:#e3edf7;color:#19364f}
+:root[data-theme=light] .rank-credit-number,:root[data-theme=light] .rank-section-label>span{color:#416e8c}
+:root[data-theme=light] .rank-section-label>small,:root[data-theme=light] .rank-blank p{color:#526b7d}
+:root[data-theme=light] .viewing-journey{background:radial-gradient(ellipse at 100% 0,#edd29535,transparent 55%),linear-gradient(135deg,#f0f6fb,#fffaf0);border-color:#aec8dc}
+:root[data-theme=light] .journey-time .eyebrow{color:#326a83}
+:root[data-theme=light] .journey-rank-label{color:#687b89}
+
+@media(max-width:48rem){
+ :root[data-theme=light]{--painted-night-image:url('/culture-daylight-mobile.webp')}
+ :root[data-theme=light] .cinema-hero .hero-copy{background:#122939}
+}

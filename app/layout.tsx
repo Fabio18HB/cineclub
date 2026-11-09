@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./light-theme.css";
 import {PwaProvider} from "../lib/pwa";
 
 export const metadata: Metadata = {title: "Cinéctra — Descubra. Avalie. Conecte-se.", description: "Seu espaço para descobrir histórias, avaliar filmes e conectar-se com quem compartilha sua paixão por cultura."};
