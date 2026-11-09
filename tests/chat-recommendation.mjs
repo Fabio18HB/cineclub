@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {recommendationNote} from '../lib/chat-recommendation.js';
+const movie={title:'Seven – Os Sete Crimes Capitais'};
+assert.equal(recommendationNote({movie,note:'  Veja esse filme!  ',text:'generated heading'}),'Veja esse filme!');
+assert.equal(recommendationNote({movie,note:'',text:'🎬 Indicação de filme: '+movie.title}), '');
+assert.equal(recommendationNote({movie,text:'🎬 Indicação de filme: '+movie.title+'\nUma mensagem\ncom duas linhas.'}),'Uma mensagem\ncom duas linhas.');
+assert.equal(recommendationNote({movie,text:'Indicação de filme: '+movie.title+'\r\nOi!'}),'Oi!');
+assert.equal(recommendationNote({movie,text:'🎬 Indicação de filme: '+movie.title}), '');
+assert.equal(recommendationNote({movie,text:'Uma mensagem antiga que deve continuar aparecendo.'}),'Uma mensagem antiga que deve continuar aparecendo.');
+assert.equal(recommendationNote({movie,text:'🎬 Indicação de filme: '+movie.title+' é ótimo!'}),'🎬 Indicação de filme: '+movie.title+' é ótimo!');
+assert.equal(recommendationNote({movie,note:'',text:'Mensagem legada sem cabeçalho'}),'Mensagem legada sem cabeçalho');
+console.log('PASS: recommendation notes, legacy headings, multiline messages and unrecognized text preserved.');
