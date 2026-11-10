@@ -19,7 +19,9 @@ test('announced films are distinguished from releases using the actual date',()=
  const date=new Date('2026-11-10T12:00:00Z');
  assert.equal(sagaReleaseState(saga(131635).parts.find(m=>m.id===695721),date),'released');assert.equal(sagaReleaseState(saga(131635).parts.find(m=>m.id===1300968),date),'upcoming');assert.equal(sagaReleaseState({release_date:''},date),'planned');assert.equal(sagaFilmSummary(saga(131635).parts,date),'6 filmes · 1 em breve');
 });
-test('audited supplements remain in the saved catalog and the Nolan card remains a trilogy',()=>{
+test('audited supplements remain in the saved catalog including the complete Batman selection',()=>{
  const required={10:[330459,348350,12180,1228710,1417668],8091:[70981,126889,945961,395,440],8650:[424783,667538,698687,1857,268092],86066:[211672,438148,1315772],313086:[250546,396422,521029,439079,968051],2150:[417859,315162],404609:[541671]};
- for(const [id,ids] of Object.entries(required))for(const movieId of ids)assert.ok(saga(Number(id)).parts.some(m=>m.id===movieId),`${id}: ${movieId}`);assert.equal(saga(263).parts.length,3);
+ for(const [id,ids] of Object.entries(required))for(const movieId of ids)assert.ok(saga(Number(id)).parts.some(m=>m.id===movieId),`${id}: ${movieId}`);assert.ok(saga(263).parts.length>=25);
 });
+
+test('collection counters use the singular form for a single film',()=>assert.equal(sagaFilmSummary([{release_date:'2000-01-01'}],new Date('2026-11-10T12:00:00Z')),'1 filme'));
