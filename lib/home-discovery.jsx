@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowUpRight,ChevronLeft,ChevronRight,Clapperboard,Plus,Star} from 'lucide-react';
 import {sagaFilmSummary,sagaReleaseState,mergeSagaCatalog} from './saga-films.js';
+import {useNavigationHistory} from './navigation-history';
 import {buildSagaLibrary} from './saga-franchises.js';
 import {fallbackSagas} from './saga-catalog.js';
 import {fromTMDB} from './movies.js';
@@ -50,14 +51,30 @@ function SagaCollection({collection,prefix,nested,showHeading,movieCard,posterSi
  </section>;
 }
 export function SagaShelf({language,movieCard,posterSize}){
- const state=useDiscovery('sagas',language),[selected,setSelected]=useState(null),[visibleCount,setVisibleCount]=useState(6),section=useRef(null),heading=useRef(null);
- const library=buildSagaLibrary(state.results),saga=library.find(s=>String(s.id)===String(selected));
- const choose=id=>{setSelected(id);requestAnimationFrame(()=>{heading.current?.focus({preventScroll:true});section.current?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})})};
+ const state=useDiscovery('sagas',language),[selection,setSelection]=useState({selected:null,returnIndex:null}),[visibleCount,setVisibleCount]=useState(6),section=useRef(null),heading=useRef(null),pendingScroll=useRef(false);
+ const selected=selection.selected,library=buildSagaLibrary(state.results),saga=library.find(s=>String(s.id)===String(selected));
+ useNavigationHistory(selection,next=>{
+  if(next.selected!==selected)pendingScroll.current=true;
+  setSelection({selected:next.selected??null,returnIndex:Number.isInteger(next.returnIndex)?next.returnIndex:null});
+ },'sagas');
+ useEffect(()=>{
+  if(!pendingScroll.current)return;
+  pendingScroll.current=false;
+  const frame=requestAnimationFrame(()=>{heading.current?.focus({preventScroll:true});section.current?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})});
+  return()=>cancelAnimationFrame(frame);
+ },[selected]);
+ const choose=id=>{pendingScroll.current=true;setSelection({selected:id,returnIndex:id===null?null:Number(history.state?.cineclubIndex)||0})};
+ const leaveSaga=()=>{
+  const current=Number(history.state?.cineclubIndex)||0,target=selection.returnIndex;
+  // Return to the shelf entry, including after film modals added nested history steps.
+  if(Number.isInteger(target)&&target>=0&&target<current)history.go(target-current);
+  else choose(null);
+ };
  return <section className="discovery-section saga-section" ref={section} aria-labelledby="saga-title">
   <div className="section-heading"><div><div className="eyebrow">{saga?(saga.kind==='universe'?'UNIVERSO COMPARTILHADO':'FRANQUIA'):'HISTÓRIAS GRANDES DEMAIS PARA UM FILME'}</div>
    <h2 id="saga-title" ref={heading} tabIndex={-1}>{saga?saga.title:'Sagas para maratonar'}</h2>
    <p className="small-note">{saga?sagaFilmSummary(saga.parts)+(saga.kind==='universe'?' · '+saga.franchises.length+' franquias':' · coleções internas'):'Escolha um universo ou uma franquia e descubra cada capítulo.'}</p>
-  </div>{saga?<button className="secondary saga-back" onClick={()=>choose(null)}><ArrowLeft size={17}/>Todas as sagas</button>:<Clapperboard className="saga-heading-icon" size={28}/>}</div>
+  </div>{saga?<button className="secondary saga-back" onClick={leaveSaga}><ArrowLeft size={17}/>Todas as sagas</button>:<Clapperboard className="saga-heading-icon" size={28}/>}</div>
   <p className="saga-scope-note small-note">Universos reúnem franquias conectadas. Dentro de cada franquia, as coleções organizam sagas, prelúdios e derivados. A ordem de lançamento vale dentro de cada coleção.</p>
   <SelectionStatus state={state} label="Preparando as sagas…"/>
   {state.stale&&<p className="saga-refresh-note">Exibindo as coleções salvas. <button className="text-button" onClick={state.retry}>Atualizar sagas</button></p>}
