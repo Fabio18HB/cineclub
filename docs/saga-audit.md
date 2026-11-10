@@ -44,3 +44,7 @@ Metadados de títulos e IDs consultados pelo catálogo TMDB em 9 de novembro de 
 - https://thewaltdisneycompany.com/news/disney-and-pixar-release-new-lightyear-trailer-and-poster/
 
 A Maldição da Chorona é identificada como filme associado, sem afirmar continuidade principal. As contagens incluem lançamentos anunciados e indicam quantos ainda estão em breve. Algumas franquias compartilham filmes: O Hobbit também integra a seleção ampla da Terra-média, e Animais Fantásticos integra o mundo bruxo de Harry Potter.
+
+## Organização por franquia — 10 de novembro de 2026
+
+As 24 seleções agora usam grupos editoriais por IDs de filmes. Harry Potter e Animais Fantásticos, Shrek e Gato de Botas, Meu Malvado Favorito e Minions e as demais franquias derivadas aparecem em prateleiras próprias. Novas adaptações, animações e crossovers ficam identificados e separados. Cada grupo tem título, descrição, contagem e ordem de lançamento independentes. A organização preserva todos os filmes catalogados, sem repeti-los dentro da mesma seleção. Filmes novos ainda não classificados entram em “Outros filmes do universo”, sem serem apresentados como continuações.
