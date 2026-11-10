@@ -580,3 +580,5 @@ html,body{overflow-x:hidden;overflow-x:clip}
 .saga-card-copy{padding-right:0}.saga-spines{top:26px}.saga-card{min-height:285px}
 .saga-pagination{display:flex;flex-direction:column;align-items:center;gap:12px;margin:24px 0 0}.saga-pagination>.primary{display:inline-flex;align-items:center;gap:9px;min-width:185px;justify-content:center}
 @media(max-width:600px){.saga-card{min-height:250px}.saga-spines{top:25px}.saga-card-copy>span{min-height:2.8em}}
+.saga-film-entry{min-width:0;display:flex;flex-direction:column;gap:8px}.saga-film-entry>.movie-card{width:100%;max-width:none;flex:1}.saga-film-labels{display:flex;gap:6px;flex-wrap:wrap}.saga-film-labels>span{font-size:.75rem;font-weight:650;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px}.saga-film-labels>.saga-upcoming{color:#f4cf73;border-color:#e5bb585c;background:#19384d}:root[data-theme=light] .saga-film-labels>.saga-upcoming{color:#654400;background:#f7e5af;border-color:#b18b3b}
+.saga-scope-note{background:var(--surface);border:1px solid var(--line);padding:9px 13px;border-radius:9px;margin-bottom:18px;max-width:100%;width:fit-content}

@@ -30,15 +30,15 @@ test('rating endpoint joins IMDb data to movies, excludes unavailable ratings an
 });
 test('saga endpoint returns every collection film, including more than one page of titles',async()=>{
  const original=globalThis.fetch;globalThis.fetch=async()=>Response.json({parts:Array.from({length:25},(_,i)=>({id:i+1,title:'Film '+i,release_date:'2001-01-01'}))});
- try{const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=sagas&lang=en-US'),{TMDB_API_KEY:'test'});const d=await r.json();assert.equal(d.results.length,sagaDefinitions.length);assert.equal(d.results[0].parts.length,25)}finally{globalThis.fetch=original}
+ try{const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=sagas&lang=en-US'),{TMDB_API_KEY:'test'});const d=await r.json();assert.equal(d.results.length,sagaDefinitions.length);assert.ok(d.results[0].parts.length>=25);for(let id=1;id<=25;id++)assert.ok(d.results[0].parts.some(m=>m.id===id))}finally{globalThis.fetch=original}
 });
 test('saved sagas are immediately available without an upstream connection',async()=>{
  const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=sagas'),{});const d=await r.json();
- assert.equal(r.status,200);assert.equal(d.stale,true);assert.equal(d.results.length,sagaDefinitions.length);assert.equal(d.results.find(s=>s.id===1241).parts.length,8);
+ assert.equal(r.status,200);assert.equal(d.stale,true);assert.equal(d.results.length,sagaDefinitions.length);assert.ok(d.results.find(s=>s.id===1241).parts.length>=8);
 });
 test('collection failures preserve every saved saga and all eight Harry Potter movies',async()=>{
  const original=globalThis.fetch;globalThis.fetch=async()=>{throw Error('offline')};
- try{const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=sagas&lang=es-ES'),{TMDB_API_KEY:'test'});const d=await r.json();assert.equal(r.status,200);assert.equal(d.stale,true);assert.equal(d.results.length,sagaDefinitions.length);assert.equal(d.results.find(s=>s.id===1241).parts.length,8)}finally{globalThis.fetch=original}
+ try{const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=sagas&lang=es-ES'),{TMDB_API_KEY:'test'});const d=await r.json();assert.equal(r.status,200);assert.equal(d.stale,true);assert.equal(d.results.length,sagaDefinitions.length);assert.ok(d.results.find(s=>s.id===1241).parts.length>=8)}finally{globalThis.fetch=original}
 });
 test('all curated sagas have a complete non-empty saved collection and unique identities',async()=>{
  const {fallbackSagas}=await import('../lib/saga-catalog.js');
@@ -46,5 +46,5 @@ test('all curated sagas have a complete non-empty saved collection and unique id
  assert.deepEqual(fallbackSagas.map(s=>s.id),sagaDefinitions.map(s=>s.id));
  assert.equal(new Set(fallbackSagas.map(s=>s.id)).size,24);
  for(const saga of fallbackSagas){assert.ok(saga.parts.length>1,saga.title);assert.equal(new Set(saga.parts.map(m=>m.id)).size,saga.parts.length,saga.title)}
- assert.equal(fallbackSagas.find(s=>s.id===2344).parts.length,4);
+ assert.equal(fallbackSagas.find(s=>s.id===2344).parts.length,5);
 });
