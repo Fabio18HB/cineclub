@@ -1,3 +1,36 @@
+# Ampliação para 30 cards e fluxo das listas — 11/11/2026
+
+Escopo: oito novas seleções, retorno ao card de origem, seleção/desseleção na janela do cartaz e prioridade para a última lista que recebeu um filme. Mantidos os cortes editoriais e a separação entre lançados e futuros da revisão anterior.
+
+| Nova seleção | Filmes selecionados |
+|---|---:|
+| Avatar | 5 (3 lançados e 2 anunciados) |
+| 007 — James Bond | 25 oficiais |
+| Rocky e Creed | 9 (6 Rocky e 3 Creed) |
+| Planeta dos Macacos | 10 (clássicos, adaptação de 2001 e nova saga) |
+| Kung Fu Panda | 4 |
+| Madagascar | 3 |
+| Crepúsculo | 5 |
+| Jogos Mortais | 9 (arco central de Jigsaw e Jogos Mortais X; sem Espiral) |
+
+As 32 fontes de metadados produzem 30 cards, sem duplicar Animais Fantásticos e O Hobbit. Rocky e Creed compartilham um universo, com suas franquias separadas internamente. Novas adaptações de Planeta dos Macacos e fases de 007 são coleções internas, não franquias independentes. Todos os IDs, títulos, capas e datas das adições foram conferidos na integração de metadados existente.
+
+Fontes oficiais de conferência: https://www.avatar.com/movies ; https://www.007.com/the-james-bond-film-guide/ ; https://www.aboutamazon.com/news/entertainment/james-bond-movies-watch-prime-video ; https://www.mgm.com/movies ; https://press.disney.co.uk/news/20th-century-studios-summer-epic-kingdom-of-the-planet-of-the-apes-to-stream-on-disney%2B-beginning-august-2 ; https://www.dreamworks.com/kung-fu-panda ; https://www.dreamworks.com/movies ; https://www.lionsgate.com/movies ; https://www.lionsgate.com/movies/saw-x .
+
+## Navegação e listas
+
+- Ao sair da saga, o card que a abriu recebe foco e é centralizado na tela. A paginação carregada é preservada.
+- Na janela “Salvar em uma lista”, o botão selecionado permite retirar o filme; novo toque permite adicioná-lo novamente. A gravação usa o endpoint de lista existente, mantendo os demais filmes e a privacidade da lista. Não foi alterado o seletor de busca de filmes dentro de uma coleção.
+- Adicionar um filme grava `lastAddedAt` no próprio registro da lista. O seletor ordena pelo último acréscimo; a ordenação padrão das coleções considera aberturas e acréscimos. Remover não altera a data da última adição. A preferência não depende apenas deste dispositivo.
+- O voltar fecha a seleção de listas e revela o cartaz; o próximo voltar fecha o cartaz, preservando a coleção de origem. O fechamento manual da seleção usa o mesmo histórico para não criar passos extras que reabram a janela. Entradas antigas/incompletas recebem uma proteção para não saltar diretamente a outra aba.
+- Sem alterações de banco de dados, contas ou nas listas reais para testar. Usada rota temporária local com os componentes reais e dados simulados; removida antes da compilação.
+
+Validação: 36 testes, regressões de histórico e recência, seleção/desseleção pelo mesmo botão, último destino no topo, voltar em duas camadas e retorno visual ao último card das 30 seleções.
+
+---
+
+## Histórico da revisão anterior
+
 # Seleção principal e contagens — 11/11/2026
 
 Esta revisão substitui a seleção extensa documentada abaixo. Os 22 cards e a hierarquia de universos, franquias e coleções internas foram mantidos.

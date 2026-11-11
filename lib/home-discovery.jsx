@@ -51,19 +51,20 @@ function SagaCollection({collection,prefix,nested,showHeading,movieCard,posterSi
  </section>;
 }
 export function SagaShelf({language,movieCard,posterSize}){
- const state=useDiscovery('sagas',language),[selection,setSelection]=useState({selected:null,returnIndex:null}),[visibleCount,setVisibleCount]=useState(6),section=useRef(null),heading=useRef(null),pendingScroll=useRef(false);
+ const state=useDiscovery('sagas',language),[selection,setSelection]=useState({selected:null,returnIndex:null}),[visibleCount,setVisibleCount]=useState(6),section=useRef(null),heading=useRef(null),pendingScroll=useRef(false),sagaCards=useRef(new Map()),lastOpenedSaga=useRef(null);
  const selected=selection.selected,library=buildSagaLibrary(state.results),saga=library.find(s=>String(s.id)===String(selected));
  useNavigationHistory(selection,next=>{
   if(next.selected!==selected)pendingScroll.current=true;
+  if(next.selected!=null)lastOpenedSaga.current=next.selected;
   setSelection({selected:next.selected??null,returnIndex:Number.isInteger(next.returnIndex)?next.returnIndex:null});
  },'sagas');
  useEffect(()=>{
   if(!pendingScroll.current)return;
   pendingScroll.current=false;
-  const frame=requestAnimationFrame(()=>{heading.current?.focus({preventScroll:true});section.current?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})});
+  const frame=requestAnimationFrame(()=>{const card=selected===null?sagaCards.current.get(String(lastOpenedSaga.current)):null;if(card){card.focus({preventScroll:true});card.scrollIntoView({block:'center',behavior:'instant'});return;}heading.current?.focus({preventScroll:true});section.current?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})});
   return()=>cancelAnimationFrame(frame);
  },[selected]);
- const choose=id=>{pendingScroll.current=true;setSelection({selected:id,returnIndex:id===null?null:Number(history.state?.cineclubIndex)||0})};
+ const choose=id=>{if(id!=null)lastOpenedSaga.current=id;pendingScroll.current=true;setSelection({selected:id,returnIndex:id===null?null:Number(history.state?.cineclubIndex)||0})};
  const leaveSaga=()=>{
   const current=Number(history.state?.cineclubIndex)||0,target=selection.returnIndex;
   // Return to the shelf entry, including after film modals added nested history steps.
@@ -85,7 +86,7 @@ export function SagaShelf({language,movieCard,posterSize}){
     <div className="saga-collections">{franchise.collections.map(collection=><SagaCollection key={collection.id} collection={collection} prefix={'collection-'+saga.id+'-'+franchise.id+'-'+collection.id} nested={saga.kind==='universe'} showHeading={franchise.collections.length>1||!!collection.sections?.length} movieCard={movieCard} posterSize={posterSize}/>)}</div>
    </section>)}</div>
   </>:<>
-   <div className="saga-shelf" id="saga-cards">{library.slice(0,visibleCount).map(item=><button className={'saga-card saga-'+item.accent} key={item.id} onClick={()=>choose(item.id)} aria-label={'Ver todos os filmes de '+item.title}>
+   <div className="saga-shelf" id="saga-cards">{library.slice(0,visibleCount).map(item=><button className={'saga-card saga-'+item.accent} key={item.id} ref={node=>{if(node)sagaCards.current.set(String(item.id),node);else sagaCards.current.delete(String(item.id))}} onClick={()=>choose(item.id)} aria-label={'Ver todos os filmes de '+item.title}>
     {item.backdrop&&<img className="saga-backdrop" src={'https://image.tmdb.org/t/p/w780'+item.backdrop} loading="lazy" alt=""/>}<span className="saga-shade"/>
     <span className="saga-spines" aria-hidden="true">{item.parts.slice(0,3).map(m=><img key={m.id} src={'https://image.tmdb.org/t/p/w185'+m.poster_path} loading="lazy" alt=""/>)}</span>
     <span className="saga-card-copy"><small>{item.kind==='universe'?'Universo':'Franquia'} · {sagaFilmSummary(item.parts)}</small><strong>{item.title}</strong><span>{item.tag}</span></span>

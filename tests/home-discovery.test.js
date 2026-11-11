@@ -42,9 +42,9 @@ test('collection failures preserve every saved saga and all eight Harry Potter m
 });
 test('all curated sagas have a complete non-empty saved collection and unique identities',async()=>{
  const {fallbackSagas}=await import('../lib/saga-catalog.js');
- assert.equal(fallbackSagas.length,24);
+ assert.equal(fallbackSagas.length,32);
  assert.deepEqual(fallbackSagas.map(s=>s.id),sagaDefinitions.map(s=>s.id));
- assert.equal(new Set(fallbackSagas.map(s=>s.id)).size,24);
+ assert.equal(new Set(fallbackSagas.map(s=>s.id)).size,32);
  for(const saga of fallbackSagas){assert.ok(saga.parts.length>1,saga.title);assert.equal(new Set(saga.parts.map(m=>m.id)).size,saga.parts.length,saga.title)}
  assert.equal(fallbackSagas.find(s=>s.id===2344).parts.length,5);
 });

@@ -6,8 +6,8 @@ import {mergeSagaCatalog} from '../lib/saga-films.js';
 const library=()=>buildSagaLibrary(fallbackSagas);
 const find=id=>library().find(s=>s.id===id);
 
-test('24 source selections consolidate to 22 cards without duplicate franchises or lost eligible films',()=>{
- const roots=library();assert.equal(roots.length,22);
+test('32 source selections consolidate to 30 cards without duplicate franchises or lost eligible films',()=>{
+ const roots=library();assert.equal(roots.length,30);
  const actual=roots.flatMap(s=>s.parts.map(f=>String(f.id)));
  assert.equal(actual.length,new Set(actual).size);
  const franchises=roots.flatMap(s=>s.franchises.map(f=>f.id));assert.equal(new Set(franchises).size,franchises.length);
@@ -38,18 +38,18 @@ test('Hunger Games prequels stay inside the same franchise and all six titles su
  assert.deepEqual(games.franchises[0].collections.find(c=>c.id==='prequels').parts.map(f=>f.id),[695721,1300968]);
 });
 test('only officially connected brands become universes; crossovers and adaptations stay internal',()=>{
- assert.deepEqual(library().filter(s=>s.kind==='universe').map(s=>s.id),[1241,119,2150,86066,313086]);
+ assert.deepEqual(library().filter(s=>s.kind==='universe').map(s=>s.id),[1241,119,2150,86066,313086,1575]);
  assert.equal(find(8091).kind,'franchise');assert.equal(find(8650).kind,'franchise');assert.equal(find(89137).kind,'franchise');
  assert.equal(find(313086).parts.length,9);assert.equal(find(313086).parts.some(f=>f.id===480414),false);
  assert.equal(find(328).parts.length,7);
  const withUnrelated=buildSagaLibrary([...fallbackSagas,{id:999999,title:'Star Trek',parts:[{id:13475,title:'Star Trek'}]}]);
  assert.equal(withUnrelated.find(s=>s.id===10).parts.some(f=>f.id===13475),false);
- assert.equal(withUnrelated.length,22);
+ assert.equal(withUnrelated.length,30);
 });
 test('metadata translation, string IDs and incomplete cached responses do not change the hierarchy',()=>{
  const old=[{...fallbackSagas.find(s=>s.id===131635),parts:fallbackSagas.find(s=>s.id===131635).parts.slice(0,4)}];
  const recovered=mergeSagaCatalog(old,fallbackSagas).map(s=>({...s,id:String(s.id),parts:s.parts.map(f=>({...f,id:String(f.id),title:'Translated movie'}))}));
- const rebuilt=buildSagaLibrary(recovered);assert.equal(rebuilt.length,22);
+ const rebuilt=buildSagaLibrary(recovered);assert.equal(rebuilt.length,30);
  assert.equal(rebuilt.find(s=>s.id===131635).parts.length,6);
  assert.deepEqual(rebuilt.find(s=>s.id===1241).franchises.map(f=>f.parts.length),[8,3]);
 });
@@ -71,4 +71,12 @@ test('editorial cuts remove peripheral titles while preserving principal stories
  for(const [rootId,ids] of Object.entries(omitted))for(const id of ids)assert.equal(find(Number(rootId)).parts.some(f=>f.id===id),false,`${rootId}: ${id}`);
  const retained={119:[120,121,122,49051,57158,122917,1090869],10:[330459,348350],131635:[695721,1300968],8091:[70981,126889,945961],8650:[424783,667538,698687],2150:[417859,315162],89137:[10191,82702,166428,1087192,1458319]};
  for(const [rootId,ids] of Object.entries(retained))for(const id of ids)assert.ok(find(Number(rootId)).parts.some(f=>f.id===id),`${rootId}: ${id}`);
+});
+
+test('eight new famous franchises complete thirty cards with their principal films',()=>{
+ const expected={87096:5,645:25,1575:9,173710:10,77816:4,14740:3,33514:5,656:9};
+ assert.equal(library().length,30);
+ for(const [id,count]of Object.entries(expected)){const root=find(Number(id));assert.ok(root);assert.equal(root.parts.length,count);assert.ok(root.parts.every(f=>f.title&&f.poster_path))}
+ assert.deepEqual(find(1575).franchises.map(f=>[f.title,f.parts.length]),[['Rocky',6],['Creed',3]]);
+ assert.equal(find(173710).parts.find(f=>f.id===61791).original_title,'Rise of the Planet of the Apes');
 });

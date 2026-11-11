@@ -9,7 +9,7 @@ test('Hunger Games keeps both prequels when the provider returns only the origin
 });
 test('an older cached response cannot remove curated additions or other sagas',()=>{
  const catalog=mergeSagaCatalog([{...saga(131635),parts:saga(131635).parts.slice(0,4)}],fallbackSagas);
- assert.equal(catalog.length,24);assert.equal(catalog.find(s=>s.id===131635).parts.length,6);
+ assert.equal(catalog.length,32);assert.equal(catalog.find(s=>s.id===131635).parts.length,6);
 });
 test('provider updates retain fresh metadata, curated roles, and one record per ID',()=>{
  const result=mergeSagaFilms([{id:'695721',title:'Título atualizado',release_date:'2023-11-15'}],saga(131635).parts);
