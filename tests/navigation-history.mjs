@@ -12,6 +12,14 @@ const catalog={...home,page:'catalog'};render(catalog);assert.equal(entries.leng
 const movie={...catalog,query:'Matrix',movie:{id:603,title:'Carregando'}};render(movie);assert.equal(entries.length,3);render({...movie,movie:{id:603,title:'Matrix'}});assert.equal(entries.length,3,'movie metadata must not create phantom Back steps');
 history.back();assert.equal(restored.page,'catalog');assert.equal(restored.movie,null);assert.equal(restored.query,'Matrix');render(restored);assert.equal(entries.length,3,'popstate must not push a new entry');navigateBack();assert.equal(restored.page,'explore');render(restored);
 let fallback=false;navigateBack(()=>fallback=true);assert.equal(fallback,true);
+// Closing the actor must consume its entry, not push another copy of the film.
+render(catalog);render(movie);render({...movie,actor:{id:42,name:'Actor'}});
+navigateBack();assert.equal(restored.actor,undefined);assert.equal(restored.movie.id,603);render(restored);
+navigateBack();assert.equal(restored.movie,null);assert.equal(restored.page,'catalog');render(restored);
+// Native Back from the actor follows the identical film -> catalog path.
+render(movie);render({...movie,actor:{id:42,name:'Actor'}});
+history.back();render(restored);assert.equal(restored.movie.id,603);
+history.back();render(restored);assert.equal(restored.movie,null);
 // Simulate reloading: React state resets, browser history retains the current tab.
 render({...home,page:'directors'});const count=entries.length;
 cleanup.forEach(fn=>fn?.());refs=[];effects=[];cleanup=[];pending=[];

@@ -9,7 +9,7 @@ test('saga includes each film once in release order, undated films last',()=>{
 });
 test('missing IMDb integration never falls back to a TMDB score',async()=>{
  const r=await discoveryResponse(new Request('https://test/api/home-discovery?kind=rated'),{TMDB_API_KEY:'test'});
- assert.equal(r.status,503);assert.match((await r.json()).error,/IMDb/);
+ assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.status,503);assert.match((await r.json()).error,/IMDb/);
 });
 test('only supported selections can be queried',async()=>assert.equal((await discoveryResponse(new Request('https://test/api/home-discovery?kind=other'),{})).status,400));
 test('rating endpoint joins IMDb data to movies, excludes unavailable ratings and caches public data',async()=>{
@@ -47,4 +47,11 @@ test('all curated sagas have a complete non-empty saved collection and unique id
  assert.equal(new Set(fallbackSagas.map(s=>s.id)).size,32);
  for(const saga of fallbackSagas){assert.ok(saga.parts.length>1,saga.title);assert.equal(new Set(saga.parts.map(m=>m.id)).size,saga.parts.length,saga.title)}
  assert.equal(fallbackSagas.find(s=>s.id===2344).parts.length,5);
+});
+
+test('cold IMDb selection starts all movie requests together instead of three serial batches',async()=>{
+ const original=globalThis.fetch;let started=0,release;
+ const gate=new Promise(resolve=>release=resolve);
+ globalThis.fetch=async input=>{const url=new URL(input);if(url.hostname==='api.themoviedb.org'){started++;await gate;const id=Number(url.pathname.split('/').at(-1));return Response.json({id,title:'Film '+id,imdb_id:'tt'+id})}return Response.json({Response:'True',imdbRating:'8.5'})};
+ try{const result=discoveryResponse(new Request('https://test/api/home-discovery?kind=rated&lang=es-ES'),{TMDB_API_KEY:'test',OMDB_KEY:'test'});assert.equal(started,acclaimedMovieIds.length,'a cold response must fit within a single metadata request time budget');release();assert.equal((await result).status,200)}finally{release();globalThis.fetch=original}
 });

@@ -14,7 +14,7 @@ export function useHomeDiscovery(kind,language){
   const controller=new AbortController();let active=true,timedOut=false;
   setState(initial());
   const timer=setTimeout(()=>{timedOut=true;controller.abort()},kind==='sagas'?8000:30000);
-  fetch('/api/home-discovery?'+new URLSearchParams({kind,lang:({pt:'pt-BR',en:'en-US',es:'es-ES'})[language]||'pt-BR'}),{signal:controller.signal}).then(async response=>{const d=await response.json();if(!response.ok)throw Error(d.error||'Não foi possível carregar esta seleção.');if(!Array.isArray(d.results)||!d.results.length)throw Error('Esta seleção está temporariamente indisponível.');if(kind==='sagas')d.results=mergeSagaCatalog(d.results,fallbackSagas);return d}).then(d=>{if(active)setState({...d,loading:false,error:''})}).catch(e=>{
+  fetch('/api/home-discovery?'+new URLSearchParams({kind,lang:({pt:'pt-BR',en:'en-US',es:'es-ES'})[language]||'pt-BR'}),{signal:controller.signal,cache:'no-store'}).then(async response=>{const d=await response.json();if(!response.ok)throw Error(d.error||'Não foi possível carregar esta seleção.');if(!Array.isArray(d.results)||!d.results.length)throw Error('Esta seleção está temporariamente indisponível.');if(kind==='sagas')d.results=mergeSagaCatalog(d.results,fallbackSagas);return d}).then(d=>{if(active)setState({...d,loading:false,error:''})}).catch(e=>{
    if(!active)return;
    if(kind==='sagas')setState({loading:false,results:fallbackSagas,error:'',stale:true});
    else setState({loading:false,results:[],error:timedOut?'A consulta demorou mais que o esperado. Tente novamente.':e.message});
