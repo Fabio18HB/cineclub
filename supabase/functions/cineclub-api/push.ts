@@ -38,7 +38,7 @@ export function createPush(DB:any,env:any){
   async subscribe(user:any,session:string,subscription:any){if(!validSubscription(subscription))throw Error('Assinatura de notificação inválida');return rpc('subscribe',{user:user.id,session,subscription})},
   async unsubscribe(user:any,endpoint:string){if(!validEndpoint(endpoint))throw Error('Aparelho inválido');return rpc('unsubscribe',{user:user.id,endpoint})},
   logout:(session:string)=>rpc('logout',{session}),
-  test:(user:any)=>rpc('test',{user:user.id,key:String(Math.floor(Date.now()/60000))}),flush,
+  test:(user:any)=>rpc('test',{user:user.id,key:crypto.randomUUID()}),flush,
   async run(){let scan;try{scan=await releases()}catch{scan={unavailable:true}}const delivery=await flush();await rpc('cleanup');return {ok:true,scan,delivery};}
  };
 }

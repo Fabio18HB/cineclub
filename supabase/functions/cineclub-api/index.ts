@@ -18,6 +18,6 @@ Deno.serve(async(req:Request)=>{
  if(pushRecord||path==='push-test')EdgeRuntime.waitUntil(PUSH.warm().catch(()=>console.warn('Push warm-up unavailable')));
  const backend=createHandler({DB,PUSH,TMDB_TOKEN:req.headers.get('x-cine-tmdb-token')||Deno.env.get('TMDB_TOKEN'),TMDB_API_KEY:req.headers.get('x-cine-tmdb-key')||Deno.env.get('TMDB_API_KEY'),OMDB_KEY:req.headers.get('x-cine-omdb-key')||Deno.env.get('OMDB_KEY')});
  const response=await backend(new Request(origin+'/api/'+path+edgeUrl.search,{method:req.method,headers:req.headers,body:requestBody}));
- if(req.method==='POST'&&response.ok&&(pushRecord||path==='push-test'))EdgeRuntime.waitUntil(PUSH.flush().catch(()=>console.warn('Push delivery postponed')));
+ if(req.method==='POST'&&response.ok&&pushRecord)EdgeRuntime.waitUntil(PUSH.flush().catch(()=>console.warn('Push delivery postponed')));
  return response;
 });
