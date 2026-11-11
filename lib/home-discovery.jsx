@@ -7,7 +7,7 @@ import {buildSagaLibrary} from './saga-franchises.js';
 import {fallbackSagas} from './saga-catalog.js';
 import {fromTMDB} from './movies.js';
 import {FilledMovieGrid} from './filled-movie-grid';
-function useDiscovery(kind,language){
+export function useHomeDiscovery(kind,language){
  const initial=()=>({loading:kind!=='sagas',results:kind==='sagas'?fallbackSagas:[],error:'',stale:false});
  const [retry,setRetry]=useState(0),[state,setState]=useState(initial);
  useEffect(()=>{
@@ -25,7 +25,7 @@ function useDiscovery(kind,language){
 }
 function SelectionStatus({state,label}){if(state.loading)return <p className="discovery-status" role="status"><span className="loading-spinner"/>{label}</p>;if(state.error)return <div className="discovery-status" role="alert"><p>{state.error}</p><button className="secondary" onClick={state.retry}>Tentar novamente</button></div>;return null}
 export function AcclaimedCarousel({language,movieCard}){
- const state=useDiscovery('rated',language),rail=useRef(null),[edges,setEdges]=useState({start:true,end:false});
+ const state=useHomeDiscovery('rated',language),rail=useRef(null),[edges,setEdges]=useState({start:true,end:false});
  const sync=()=>{const el=rail.current;if(el)setEdges({start:el.scrollLeft<4,end:el.scrollLeft+el.clientWidth>=el.scrollWidth-4})};
  useEffect(()=>{sync();const el=rail.current;if(!el)return;const observer=new ResizeObserver(sync);observer.observe(el);return()=>observer.disconnect()},[state.results]);
  const move=direction=>{const el=rail.current;if(el)el.scrollBy({left:direction*el.clientWidth*.85,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};
@@ -51,7 +51,7 @@ function SagaCollection({collection,prefix,nested,showHeading,movieCard,posterSi
  </section>;
 }
 export function SagaShelf({language,movieCard,posterSize}){
- const state=useDiscovery('sagas',language),[selection,setSelection]=useState({selected:null,returnIndex:null}),[visibleCount,setVisibleCount]=useState(6),section=useRef(null),heading=useRef(null),pendingScroll=useRef(false),sagaCards=useRef(new Map()),lastOpenedSaga=useRef(null);
+ const state=useHomeDiscovery('sagas',language),[selection,setSelection]=useState({selected:null,returnIndex:null}),[visibleCount,setVisibleCount]=useState(6),section=useRef(null),heading=useRef(null),pendingScroll=useRef(false),sagaCards=useRef(new Map()),lastOpenedSaga=useRef(null);
  const selected=selection.selected,library=buildSagaLibrary(state.results),saga=library.find(s=>String(s.id)===String(selected));
  useNavigationHistory(selection,next=>{
   if(next.selected!==selected)pendingScroll.current=true;

@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createIncomingActivityTracker,activityNotice} from '../lib/incoming-activity.js';
+const room={id:'chat',kind:'room',data:{private:true}},old={id:'old',kind:'message',owner:'friend',room:'chat',data:{text:'Anterior'},created:1};
+const message=(id,extra={})=>({id,kind:'message',owner:'friend',room:'chat',data:{text:'Olá!'},created:2,...extra});
+const setup=()=>{const track=createIncomingActivityTracker();const run=extra=>track({accountId:'me',ready:true,records:[room,old],...extra});run();return run};
+test('waits for successful first snapshot, never notifies historical messages',()=>{const track=createIncomingActivityTracker();assert.deepEqual(track({accountId:'me',ready:false,records:[]}),[]);assert.deepEqual(track({accountId:'me',ready:true,records:[room,old]}),[])});
+test('notifies new incoming messages exactly once, including recommendation preview',()=>{const run=setup(),fresh=message('new',{data:{movie:{title:'Interestelar'}}}),records=[room,old,fresh];assert.deepEqual(run({records}),[fresh]);assert.deepEqual(run({records}),[]);assert.equal(activityNotice(fresh,records,[{id:'friend',name:'Ana'}]).text,'Indicou Interestelar')});
+test('suppresses own, blocked, optimistic and unknown-room messages',()=>{const run=setup();assert.deepEqual(run({records:[room,old,{kind:'block',owner:'me',data:{to:'blocked'}},message('own',{owner:'me'}),message('pending',{pending:true}),message('failed',{failed:true}),message('blocked',{owner:'blocked'}),message('other',{room:'missing'})]}),[])});
+test('visible chat and disabled preference do not create delayed duplicate banners',()=>{for(const options of [{activeRoom:'chat'},{enabled:false},{visible:false}]){const run=setup(),records=[room,old,message('new')];assert.deepEqual(run({records,...options}),[]);assert.deepEqual(run({records}),[])}});
+test('changing account baselines its history again',()=>{const run=setup();assert.deepEqual(run({accountId:'another',records:[room,old,message('new')]}),[])});
+test('expired sessions stay silent; new polls and future sessions notify',()=>{const run=setup(),now=Date.parse('2026-11-11T12:00:00Z'),past=message('past',{kind:'event',data:{date:'2026-11-10T12:00:00Z'}}),future=message('future',{kind:'event',data:{date:'2026-11-12T12:00:00Z'}}),poll=message('poll',{kind:'poll',data:{title:'Qual filme?'}});assert.deepEqual(run({now,records:[room,old,past,future,poll]}).map(x=>x.id),['future','poll'])});
