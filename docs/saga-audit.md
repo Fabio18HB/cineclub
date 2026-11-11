@@ -1,3 +1,52 @@
+# Seleção principal e contagens — 11/11/2026
+
+Esta revisão substitui a seleção extensa documentada abaixo. Os 22 cards e a hierarquia de universos, franquias e coleções internas foram mantidos.
+
+A contagem usa sempre **filmes lançados + filmes em breve**, sem incluir os futuros no primeiro número. Exemplo: Terra-média e Universo Shrek mostram `6 filmes lançados · 1 em breve` tanto no card quanto no cabeçalho interno. Os subtotais das franquias e coleções seguem a mesma regra, com IDs únicos e datas verificadas pela mesma função. Datas ainda não definidas entram somente em “em breve”.
+
+## Critério editorial
+
+A aba passa a ser uma seleção para maratonar, não uma filmografia exaustiva. Mantidos os capítulos principais, prelúdios importantes e derivados de destaque: Rogue One, Han Solo, os longas recentes de Star Wars, os prelúdios de Panem, Prometheus/Covenant, Gato de Botas, Minions e Transformers: O Início. As animações centrais de Toy Story, Shrek, A Era do Gelo e Como Treinar o Seu Dragão permanecem.
+
+Retirados **apenas desta aba**: adaptações animadas antigas da Terra-média e A Guerra dos Rohirrim; longas dos Ewoks e A Guerra dos Clones; derivados de Buzz Lightyear; animações paralelas de Batman, a versão de 1966, The Flash e o corte duplicado de Liga da Justiça de 2017; Animatrix; crossovers Alien vs. Predador; Bailarina; Hobbs & Shaw; animações de Transformers de 1986, Beast Wars II e Predacons Rising; As Aventuras de Buck. A busca geral e as listas dos usuários não são alteradas.
+
+As seleções com coleções explícitas usam os IDs aprovados como lista de inclusão. Assim, dados antigos da API não podem recolocar os títulos retirados ou aumentar as contagens com obras periféricas sem revisão editorial.
+
+| Seleção | Lançados | Em breve |
+|---|---:|---:|
+| Mundo Bruxo | 11 | 0 |
+| Terra-média | 6 | 1 |
+| Star Wars | 12 | 1 |
+| Piratas do Caribe | 5 | 0 |
+| Toy Story | 5 | 0 |
+| Batman | 10 | 0 |
+| Jurassic Park | 7 | 0 |
+| Indiana Jones | 5 | 0 |
+| De Volta para o Futuro | 3 | 0 |
+| Matrix | 4 | 0 |
+| O Exterminador do Futuro | 6 | 0 |
+| Alien | 7 | 0 |
+| John Wick | 4 | 0 |
+| Missão: Impossível | 8 | 0 |
+| Velozes e Furiosos | 10 | 1 |
+| Universo Shrek | 6 | 1 |
+| Jogos Vorazes | 5 | 1 |
+| Como Treinar o Seu Dragão | 4 | 1 |
+| Transformers | 8 | 0 |
+| Universo Meu Malvado Favorito | 7 | 0 |
+| A Era do Gelo | 5 | 1 |
+| Universo Invocação do Mal | 9 | 0 |
+
+## Avaliações
+
+Removido o botão “Limpar nota”. Clicar ou ativar pelo teclado a estrela já marcada desmarca uma nota ainda não salva ou solicita a remoção da avaliação salva pelo endpoint existente, restrito ao dono do registro. A avaliação salva só é apagada da interface após sucesso do servidor. Uma falha mantém a nota e mostra uma mensagem para tentar novamente. Como o registro representa a avaliação completa, sua remoção também remove o comentário associado. Arrastar e usar as setas continuam selecionando estrelas; salvar uma nova nota continua exigindo o botão de salvar.
+
+Validação: testes de contagem e curadoria, regressões do catálogo e histórico; teste visual do formulário com avaliação simulada, verificando remoção persistida e desmarcação de rascunho. A rota local de teste foi removida antes da publicação.
+
+---
+
+## Histórico da revisão anterior (10/11/2026)
+
 # Sagas para maratonar — hierarquia e revisão de 10/11/2026
 
 ## Análise antes da alteração

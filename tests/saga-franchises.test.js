@@ -8,10 +8,8 @@ const find=id=>library().find(s=>s.id===id);
 
 test('24 source selections consolidate to 22 cards without duplicate franchises or lost eligible films',()=>{
  const roots=library();assert.equal(roots.length,22);
- const excluded=new Set(sagaStructure.flatMap(s=>s.excludedIds||[]).map(String));
- const expected=new Set(fallbackSagas.flatMap(s=>s.parts.map(f=>String(f.id))).filter(id=>!excluded.has(id)));
  const actual=roots.flatMap(s=>s.parts.map(f=>String(f.id)));
- assert.deepEqual(new Set(actual),expected);assert.equal(actual.length,expected.size);
+ assert.equal(actual.length,new Set(actual).size);
  const franchises=roots.flatMap(s=>s.franchises.map(f=>f.id));assert.equal(new Set(franchises).size,franchises.length);
  for(const root of roots){
   assert.ok(root.kind==='universe'||root.kind==='franchise');
@@ -33,7 +31,7 @@ test('Star Wars is one franchise with Skywalker trilogies nested inside a single
  assert.deepEqual(new Set(skywalker.sections.flatMap(s=>s.parts.map(f=>f.id))),new Set(skywalker.parts.map(f=>f.id)));
  assert.ok(collections.find(c=>c.id==='spin-offs').parts.some(f=>f.id===330459));
  assert.ok(collections.find(c=>c.id==='spin-offs').parts.some(f=>f.id===348350));
- assert.ok(collections.find(c=>c.id==='animation').parts.some(f=>f.id===12180));
+ assert.equal(collections.some(c=>c.id==='animation'||c.id==='legends'),false);
 });
 test('Hunger Games prequels stay inside the same franchise and all six titles survive',()=>{
  const games=find(131635);assert.equal(games.franchises.length,1);assert.equal(games.parts.length,6);
@@ -55,15 +53,22 @@ test('metadata translation, string IDs and incomplete cached responses do not ch
  assert.equal(rebuilt.find(s=>s.id===131635).parts.length,6);
  assert.deepEqual(rebuilt.find(s=>s.id===1241).franchises.map(f=>f.parts.length),[8,3]);
 });
-test('new upstream titles stay in the source franchise, never become a fabricated franchise',()=>{
+test('unreviewed upstream extras cannot repopulate the curated selection',()=>{
  const changed=fallbackSagas.map(s=>s.id===131635?{...s,parts:[...s.parts,{id:99999999,title:'A new Panem film',release_date:'2030-01-01'}]}:s);
  const root=buildSagaLibrary(changed).find(s=>s.id===131635);
- assert.equal(root.franchises.length,1);assert.equal(root.parts.length,7);
- assert.equal(root.franchises[0].collections.at(-1).id,'other');
+ assert.equal(root.franchises.length,1);assert.equal(root.parts.length,6);
+ assert.equal(root.franchises[0].collections.some(c=>c.id==='other'),false);
 });
-test('Batman has its principal live-action versions and major animated derivatives; Nolan remains one trilogy',()=>{
+test('Batman keeps the main cinema continuities without peripheral animations or duplicate cuts',()=>{
  const batman=find(263);assert.equal(batman.kind,'franchise');assert.equal(batman.franchises.length,1);
  assert.equal(batman.franchises[0].collections.find(c=>c.id==='nolan').parts.length,3);
- for(const id of [2661,268,364,414,415,272,155,49026,414906,209112,141052,791373,298618,14919,15805,40662,123025,142061,324849])assert.ok(batman.parts.some(f=>f.id===id),String(id));
- assert.equal(batman.parts.length,25);
+ for(const id of [268,364,414,415,272,155,49026,414906,209112,791373])assert.ok(batman.parts.some(f=>f.id===id),String(id));
+ assert.equal(batman.parts.length,10);
+});
+
+test('editorial cuts remove peripheral titles while preserving principal stories and meaningful prequels',()=>{
+ const omitted={119:[123,1361,1362,839033],10:[1884,10372,12180],10194:[16187,718789],2344:[55931],8091:[395,440],404609:[541671],9485:[384018],8650:[1857,372508,268092],8354:[774825],263:[14919,15805,16234,13851,40662,69735,123025,142061,324849,736073,736074,382322,2661,141052,298618]};
+ for(const [rootId,ids] of Object.entries(omitted))for(const id of ids)assert.equal(find(Number(rootId)).parts.some(f=>f.id===id),false,`${rootId}: ${id}`);
+ const retained={119:[120,121,122,49051,57158,122917,1090869],10:[330459,348350],131635:[695721,1300968],8091:[70981,126889,945961],8650:[424783,667538,698687],2150:[417859,315162],89137:[10191,82702,166428,1087192,1458319]};
+ for(const [rootId,ids] of Object.entries(retained))for(const id of ids)assert.ok(find(Number(rootId)).parts.some(f=>f.id===id),`${rootId}: ${id}`);
 });

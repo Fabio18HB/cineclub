@@ -75,7 +75,7 @@ export function SagaShelf({language,movieCard,posterSize}){
    <h2 id="saga-title" ref={heading} tabIndex={-1}>{saga?saga.title:'Sagas para maratonar'}</h2>
    <p className="small-note">{saga?sagaFilmSummary(saga.parts)+(saga.kind==='universe'?' · '+saga.franchises.length+' franquias':' · coleções internas'):'Escolha um universo ou uma franquia e descubra cada capítulo.'}</p>
   </div>{saga?<button className="secondary saga-back" onClick={leaveSaga}><ArrowLeft size={17}/>Todas as sagas</button>:<Clapperboard className="saga-heading-icon" size={28}/>}</div>
-  <p className="saga-scope-note small-note">Universos reúnem franquias conectadas. Dentro de cada franquia, as coleções organizam sagas, prelúdios e derivados. A ordem de lançamento vale dentro de cada coleção.</p>
+  <p className="saga-scope-note small-note">Uma seleção das histórias principais e dos derivados mais relevantes. As contagens separam filmes lançados dos que estão em breve.</p>
   <SelectionStatus state={state} label="Preparando as sagas…"/>
   {state.stale&&<p className="saga-refresh-note">Exibindo as coleções salvas. <button className="text-button" onClick={state.retry}>Atualizar sagas</button></p>}
   {!state.loading&&!state.error&&(saga?<>
