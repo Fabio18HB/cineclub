@@ -1,3 +1,4 @@
+import {cinemaCompatibility} from './cinema-taste.js';
 import {communityKinds,visibleCommunityActivity,validateCommunityPost} from './community.js';
 import {genreIdFor,matchesGenre} from './movie-genres.js';
 import {cleanListName,listNameKey} from './list-names.js';
@@ -114,6 +115,17 @@ if(path==='logout'){if(env.PUSH&&token)await env.PUSH.logout(token);if(token)awa
 if(path==='state'){
 const rows=await all('SELECT * FROM records WHERE owner=? OR room IN (SELECT room FROM members WHERE user=?) OR id IN (SELECT room FROM members WHERE user=?) OR (kind=? AND json_extract(data,?)=?) ORDER BY created',user.id,user.id,user.id,'friend','$.to',user.id);
 const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);const parsed=rows.map(x=>({...x,data:JSON.parse(x.data)}));const hidden=new Map(parsed.filter(r=>r.kind==='chat-hidden'&&r.owner===user.id).map(r=>[r.data.room,r.data.before]));const joinedRooms=new Set(parsed.filter(r=>r.kind==='room'&&r.data.people?.includes(user.id)).map(r=>r.id));const hiddenMessages=new Set(parsed.filter(r=>r.kind==='message-settings'&&r.owner===user.id&&r.data.hidden).map(r=>r.data.target));const visible=parsed.filter(r=>{if((r.kind==='room'&&!joinedRooms.has(r.id))||(r.room&&!joinedRooms.has(r.room)))return false;if(hiddenMessages.has(r.id))return false;if(r.kind==='room'&&hidden.has(r.id))return parsed.some(m=>m.room===r.id&&['message','poll','event','chat-reopen'].includes(m.kind)&&m.created>hidden.get(r.id));return !r.room||!hidden.has(r.room)||r.created>hidden.get(r.room)});return json({records:visible,people});
+}
+if(path==='friend-compatibility'){
+ if(req.method!=='GET')return json({error:'Método inválido'},405);
+ const friend=String(url.searchParams.get('id')||'');if(!friend||friend.length>100||friend===user.id)return json({error:'Escolha um amigo para comparar os gostos.'},400);
+ const friendship=await one('SELECT id FROM records WHERE kind=? AND json_extract(data,?)=1 AND ((owner=? AND json_extract(data,?)=?) OR (owner=? AND json_extract(data,?)=?))','friend','$.accepted',user.id,'$.to',friend,friend,'$.to',user.id);
+ if(!friendship||await isBlocked(friend))return json({error:'A comparação está disponível apenas entre amigos confirmados.'},403);
+ const preferences=socialPreferences(await sharedSettings(friend),friend),visibility={activity:preferences.activity,reviews:preferences.reviews};
+ const mine=(await Promise.all(['mark','review'].map(kind=>all('SELECT * FROM records WHERE owner=? AND kind=?',user.id,kind)))).flat().map(r=>({...r,data:JSON.parse(r.data)}));
+ const kinds=[...(visibility.activity?['mark']:[]),...(visibility.reviews?['review']:[])];
+ const peer=(await Promise.all(kinds.map(kind=>all('SELECT * FROM records WHERE owner=? AND kind=?',friend,kind)))).flat().map(r=>({...r,data:JSON.parse(r.data)}));
+ return json(cinemaCompatibility({mine,peer,owner:user.id,friend,visibility}));
 }
 if(path==='community-people'){
  const query=String(url.searchParams.get('q')||'').trim(),offset=Number(url.searchParams.get('offset')||0);
