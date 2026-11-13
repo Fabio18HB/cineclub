@@ -1,3 +1,4 @@
+import {communityKinds,visibleCommunityActivity,validateCommunityPost} from './community.js';
 import {genreIdFor,matchesGenre} from './movie-genres.js';
 import {cleanListName,listNameKey} from './list-names.js';
 import {buildSocialFeed,socialPreferences,socialMovie} from './social-feed.js';
@@ -114,7 +115,36 @@ if(path==='state'){
 const rows=await all('SELECT * FROM records WHERE owner=? OR room IN (SELECT room FROM members WHERE user=?) OR id IN (SELECT room FROM members WHERE user=?) OR (kind=? AND json_extract(data,?)=?) ORDER BY created',user.id,user.id,user.id,'friend','$.to',user.id);
 const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);const parsed=rows.map(x=>({...x,data:JSON.parse(x.data)}));const hidden=new Map(parsed.filter(r=>r.kind==='chat-hidden'&&r.owner===user.id).map(r=>[r.data.room,r.data.before]));const joinedRooms=new Set(parsed.filter(r=>r.kind==='room'&&r.data.people?.includes(user.id)).map(r=>r.id));const hiddenMessages=new Set(parsed.filter(r=>r.kind==='message-settings'&&r.owner===user.id&&r.data.hidden).map(r=>r.data.target));const visible=parsed.filter(r=>{if((r.kind==='room'&&!joinedRooms.has(r.id))||(r.room&&!joinedRooms.has(r.room)))return false;if(hiddenMessages.has(r.id))return false;if(r.kind==='room'&&hidden.has(r.id))return parsed.some(m=>m.room===r.id&&['message','poll','event','chat-reopen'].includes(m.kind)&&m.created>hidden.get(r.id));return !r.room||!hidden.has(r.room)||r.created>hidden.get(r.room)});return json({records:visible,people});
 }
+if(path==='community-people'){
+ const query=String(url.searchParams.get('q')||'').trim(),offset=Number(url.searchParams.get('offset')||0);
+ if(query.length>80||!Number.isSafeInteger(offset)||offset<0||offset>10000)return json({error:'Busca inválida'},400);
+ return json(await db.rpc('cineclub_community',{action:'people',p:{actor:user.id,query,offset}}));
+}
+if(path==='community-post'){
+ if(req.method!=='POST')return json({error:'Método inválido'},405);
+ const validated=validateCommunityPost(body);if(validated.error)return json({error:validated.error},400);
+ const id=await add('community-post',validated.data);return json({id});
+}
+if(path==='community-interaction'){
+ if(req.method!=='POST')return json({error:'Método inválido'},405);
+ const {target,kind,action}=body;if(typeof target!=='string'||target.length>100||!communityKinds.includes(kind)||!['thread','like','comment','delete-comment','delete-post'].includes(action))return json({error:'Interação inválida'},400);
+ const raw=await one('SELECT * FROM records WHERE id=? AND kind=?',target,kind),record=raw?{...raw,data:JSON.parse(raw.data)}:null;
+ if(!record||record.room)return json({error:'Esta atividade não está disponível.'},404);
+ if(record.owner!==user.id){
+  if(await isBlocked(record.owner))return json({error:'Esta atividade não está disponível.'},403);
+  const friend=await one('SELECT id FROM records WHERE kind=? AND json_extract(data,?)=1 AND ((owner=? AND json_extract(data,?)=?) OR (owner=? AND json_extract(data,?)=?))','friend','$.accepted',user.id,'$.to',record.owner,record.owner,'$.to',user.id);
+  if(!friend)return json({error:'Esta atividade é compartilhada apenas com amigos.'},403);
+ }
+ if(!visibleCommunityActivity(record,await sharedSettings(record.owner)))return json({error:'Esta atividade não está compartilhada.'},403);
+ if(action==='delete-post'){if(kind!=='community-post'||record.owner!==user.id)return json({error:'Você só pode excluir suas próprias publicações.'},403);await run('DELETE FROM records WHERE id=? AND owner=?',target,user.id);return json({ok:true});}
+ if(action==='like'&&typeof body.liked!=='boolean')return json({error:'Curtida inválida'},400);
+ if(action==='comment'&&(typeof body.text!=='string'||!body.text.trim()||body.text.trim().length>1000))return json({error:'Escreva um comentário de até 1.000 caracteres.'},400);
+ if(action==='delete-comment'&&!/^[a-f0-9-]{36}$/.test(body.comment||''))return json({error:'Comentário inválido'},400);
+ const offset=Number(body.offset||0);if(!Number.isSafeInteger(offset)||offset<0||offset>10000)return json({error:'Página inválida'},400);
+ return json(await db.rpc('cineclub_community',{action,p:{target,actor:user.id,liked:body.liked,text:body.text,comment:body.comment,offset}}));
+}
 if(path==='friends-feed'){
+ const community=url.searchParams.get('community')==='1';
  const page=Number(url.searchParams.get('page')||0);if(!Number.isInteger(page)||page<0||page>100)return json({error:'Página inválida'},400);
  const rows=await all('SELECT * FROM records WHERE owner=? OR room IN (SELECT room FROM members WHERE user=?) OR id IN (SELECT room FROM members WHERE user=?) OR (kind=? AND json_extract(data,?)=?) ORDER BY created',user.id,user.id,user.id,'friend','$.to',user.id);
  const ownRecords=rows.map(r=>({...r,data:JSON.parse(r.data)}));
@@ -122,8 +152,11 @@ if(path==='friends-feed'){
  const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);
  const friends=people.filter(p=>ids.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name));const batch=friends.slice(page*12,page*12+12),friendData=[];let cursor=0;
  await Promise.all(Array.from({length:Math.min(3,batch.length)},async()=>{while(cursor<batch.length){const person=batch[cursor++];if(await isBlocked(person.id))continue;const settings=await sharedSettings(person.id),pref=socialPreferences(settings,person.id);
- const kinds=['mark',...(pref.reviews?['review']:[]),...(pref.ranking?['my-ranking','monthly-ranking']:[])];const result=await Promise.all(kinds.map(kind=>all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,kind)));friendData.push({person,records:[...settings,...result.flat().map(r=>({...r,data:JSON.parse(r.data)}))]});}}));
- return json({...buildSocialFeed({viewer:user.id,ownRecords,friendData}),friendCount:friends.length,nextPage:(page+1)*12<friends.length?page+1:null});
+ const kinds=['mark',...(community?['list','community-post']:[]),...(pref.reviews?['review']:[]),...(pref.ranking?['my-ranking','monthly-ranking']:[])];const result=await Promise.all(kinds.map(kind=>all('SELECT * FROM records WHERE owner=? AND kind=?',person.id,kind)));friendData.push({person,records:[...settings,...result.flat().map(r=>({...r,data:JSON.parse(r.data)}))]});}}));
+ const self=community?await one('SELECT id,name,bio FROM users WHERE id=?',user.id):null;const feed=buildSocialFeed({viewer:user.id,ownRecords,friendData,self});
+ if(!community)return json({...feed,activity:feed.activity.filter(item=>['favorite','watched','review'].includes(item.kind)),friendCount:friends.length,nextPage:(page+1)*12<friends.length?page+1:null});
+ const interactions=await db.rpc('cineclub_community',{action:'summaries',p:{actor:user.id,targets:feed.activity.map(r=>r.id)}});
+ return json({...feed,activity:feed.activity.map(item=>({...item,interaction:interactions[item.id]||{likes:0,liked:false,comments:0}})),friendCount:friends.length,nextPage:(page+1)*12<friends.length?page+1:null});
 }
 if(path==='avatar'){const photo=await one('SELECT data FROM records WHERE owner=? AND kind=? ORDER BY created DESC LIMIT 1',String(url.searchParams.get('id')||''),'avatar');return json({image:photo?JSON.parse(photo.data).image:''});}
 if(path==='profile'){if(body.banner!==undefined&&!validImage(body.banner,300000))return json({error:'Banner inválido'},400);const name=String(body.name||'').trim();if(name.length<2||name.length>32)return json({error:'Apelido inválido'},400);const image=body.avatar;if(image!==undefined&&(typeof image!=='string'||image.length>100000||(image!==''&&!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(image))))return json({error:'Foto inválida. Selecione uma imagem de até 10 MB.'},400);await run('UPDATE users SET name=?,bio=? WHERE id=?',name,String(body.bio||'').slice(0,250),user.id);if(image!==undefined){const previous=(await all('SELECT * FROM records WHERE owner=? AND kind=?',user.id,'avatar'))[0];if(previous)await run('UPDATE records SET data=? WHERE id=?',JSON.stringify({image}),previous.id);else await add('avatar',{image});}if(body.banner!==undefined){const previous=(await all('SELECT * FROM records WHERE owner=? AND kind=?',user.id,'banner'))[0];if(previous)await run('UPDATE records SET data=? WHERE id=?',JSON.stringify({image:body.banner}),previous.id);else await add('banner',{image:body.banner});}return json({ok:true});}
@@ -164,6 +197,7 @@ if(kind==='list'){
 }
 if(kind==='social-preferences'&&(room||['activity','watchlist','ranking','reviews'].some(key=>typeof data[key]!=='boolean')||Object.keys(data).some(key=>!['activity','watchlist','ranking','reviews'].includes(key))))return json({error:'Preferências de compartilhamento inválidas'},400);
 if(kind==='ranking-visibility'&&(room||typeof data.public!=='boolean'||Object.keys(data).some(key=>key!=='public')))return json({error:'Visibilidade do ranking inválida'},400);
+if(kind==='my-ranking')delete data.communityUpdatedAt;
 if(kind==='my-ranking'&&room)return json({error:'O ranking pessoal não pertence a uma conversa'},400);
 if(kind==='monthly-ranking'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(data.month||''))return json({error:'Mês inválido'},400);
 if(['monthly-ranking','my-ranking'].includes(kind)&&(!Array.isArray(data.movies)||data.movies.length>10||data.movies.some(m=>!Number.isSafeInteger(m.id)||m.id<=0||typeof m.title!=='string')||new Set(data.movies.map(m=>m.id)).size!==data.movies.length))return json({error:'Ranking inválido. Escolha até 10 filmes diferentes.'},400);
@@ -180,7 +214,7 @@ if(kind==='message'&&!String(data.text||'').trim())return json({error:'Escreva u
 if(kind==='poll'&&(!Array.isArray(data.options)||data.options.length<2||data.options.length>10))return json({error:'Inclua entre 2 e 10 opções'},400);
 if(kind==='event'&&(!data.date||!data.place||!data.title))return json({error:'Preencha título, data e local'},400);
 if(body.id&&['message','poll','event'].includes(kind))return json({error:'Este item não pode ser editado.'},400);
-if(body.id){const item=await one('SELECT * FROM records WHERE id=? AND owner=? AND kind=?',body.id,user.id,kind);if(!item)return json({error:'Item não encontrado'},404);await run('UPDATE records SET data=? WHERE id=?',JSON.stringify(data),body.id);return json({id:body.id});}
+if(body.id){const item=await one('SELECT * FROM records WHERE id=? AND owner=? AND kind=?',body.id,user.id,kind);if(!item)return json({error:'Item não encontrado'},404);if(kind==='my-ranking'){const previous=JSON.parse(item.data);data.communityUpdatedAt=JSON.stringify(previous.movies)!==JSON.stringify(data.movies)?Date.now():(previous.communityUpdatedAt||item.created)}await run('UPDATE records SET data=? WHERE id=?',JSON.stringify(data),body.id);return json({id:body.id});}
 const clientId=kind==='message'?body.clientId:undefined;
 if(clientId!==undefined&&!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(clientId))return json({error:'Identificador de mensagem inválido'},400);
 if(clientId){const existing=await one('SELECT * FROM records WHERE id=? AND owner=? AND kind=?',clientId,user.id,'message');if(existing){if(existing.room!==room||JSON.parse(existing.data).text!==data.text)return json({error:'Mensagem já utilizada'},409);return json({id:existing.id,record:{...existing,data:JSON.parse(existing.data)}});}}

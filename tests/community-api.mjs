@@ -1,0 +1,35 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHandler} from '../supabase/functions/cineclub-api/backend.js';
+const sql=new DatabaseSync(':memory:');sql.exec(readFileSync('drizzle/0000_amused_quentin_quire.sql','utf8'));
+for(const id of ['a','b','c']){sql.prepare('INSERT INTO users(id,email,name,hash,salt,bio,created) VALUES(?,?,?,?,?,?,?)').run(id,id+'@test.invalid',id,'test','test','',1);sql.prepare('INSERT INTO sessions(id,user,expires) VALUES(?,?,?)').run(id,id,Date.now()+100000)}
+let calls=[];const DB={prepare(query){let p=[];return {bind(...args){p=args;return this},async first(){return sql.prepare(query).get(...p)},async all(){return {results:sql.prepare(query).all(...p)}},async run(){return sql.prepare(query).run(...p)}}},async rpc(name,p){assert.equal(name,'cineclub_community');calls.push(p);return p.action==='summaries'?{}:{likes:1,liked:true,comments:0,items:[]}}};const handler=createHandler({DB});
+async function request(path,body,actor='a',method=body===undefined?'GET':'POST'){const r=await handler(new Request('https://cine.test/api/'+path,{method,headers:{...(actor?{cookie:'cine_session='+actor}:{}),origin:'https://cine.test','content-type':'application/json'},...(method==='POST'?{body:JSON.stringify(body)}:{})}));return {status:r.status,data:await r.json()}}
+const add=(id,kind,owner,data,room='')=>sql.prepare('INSERT INTO records(id,kind,owner,room,data,created) VALUES(?,?,?,?,?,?)').run(id,kind,owner,room,JSON.stringify(data),10);
+assert.equal((await request('community-post',{text:'hello'},null)).status,401);
+assert.equal((await request('community-post')).status,405);
+assert.equal((await request('community-post',{text:' '.repeat(5)})).status,400);
+assert.equal((await request('community-post',{text:'x'.repeat(1001)})).status,400);
+assert.equal((await request('community-post',{text:'valid',movie:{id:-1}})).status,400);
+const post=await request('community-post',{text:' My opinion ',owner:'c',audience:'public'});assert.equal(post.status,200);const saved=sql.prepare('SELECT * FROM records WHERE id=?').get(post.data.id);assert.equal(saved.owner,'a');assert.equal(JSON.parse(saved.data).audience,'friends');assert.equal(JSON.parse(saved.data).text,'My opinion');
+const interact=(target=post.data.id,kind='community-post',action='like',extra={})=>({target,kind,action,liked:true,...extra});
+assert.equal((await request('community-interaction',interact(),null)).status,401);
+assert.equal((await request('community-interaction',interact(),'b')).status,403);
+add('friend','friend','a',{to:'b',accepted:false});assert.equal((await request('community-interaction',interact(),'b')).status,403);
+sql.prepare('UPDATE records SET data=? WHERE id=?').run(JSON.stringify({to:'b',accepted:true}),'friend');
+assert.equal((await request('community-interaction',interact(undefined,undefined,undefined,{actor:'c'}),'b')).status,200);assert.equal(calls.at(-1).p.actor,'b');
+assert.equal((await request('community-interaction',interact(undefined,undefined,'comment',{text:''}),'b')).status,400);
+assert.equal((await request('community-interaction',interact(undefined,undefined,'comment',{text:'Insight'}),'b')).status,200);
+assert.equal((await request('community-interaction',interact(undefined,undefined,'delete-post'),'b')).status,403);
+add('private-list','list','a',{public:false,lastAddedAt:20,movies:[{id:1,title:'Secret'}]});assert.equal((await request('community-interaction',interact('private-list','list'),'b')).status,403);
+add('private-review','review','a',{movie:1,text:'Not shared',rating:5});assert.equal((await request('community-interaction',interact('private-review','review'),'b')).status,403);
+add('private-ranking','my-ranking','a',{movies:[{id:1,title:'Secret'}]});assert.equal((await request('community-interaction',interact('private-ranking','my-ranking'),'b')).status,403);
+add('room-post','community-post','a',{audience:'friends',text:'Invalid'},'chat-room');assert.equal((await request('community-interaction',interact('room-post'),'b')).status,404);
+add('block','block','b',{to:'a'});assert.equal((await request('community-interaction',interact(),'b')).status,403);
+assert(!(await request('friends-feed?community=1',undefined,'b')).data.activity.some(r=>r.id===post.data.id));sql.prepare('DELETE FROM records WHERE id=?').run('block');
+assert((await request('friends-feed?community=1',undefined,'b')).data.activity.some(r=>r.id===post.data.id));assert((await request('friends-feed?community=1')).data.activity.some(r=>r.id===post.data.id));assert(!(await request('friends-feed?community=1',undefined,'c')).data.activity.some(r=>r.id===post.data.id));
+assert(!(await request('friends-feed',undefined,'b')).data.activity.some(r=>r.kind==='post'),'cached older clients retain the previous activity contract');
+assert.equal((await request('community-interaction',interact(undefined,undefined,'delete-post'))).status,200);assert.equal((await request('community-interaction',interact(),'b')).status,404);
+assert.equal((await request('community-people?offset=-1')).status,400);assert.equal((await request('community-people?q='+ 'a'.repeat(81))).status,400);assert.equal((await request('community-people?q=Ana')).status,200);assert.equal(calls.at(-1).p.actor,'a');
+console.log('PASS community API: session identity, friendship acceptance, blocked/private/deleted targets, source permissions, validation, own-post deletion, feed audience and discovery bounds.');
