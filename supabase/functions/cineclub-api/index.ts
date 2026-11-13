@@ -14,7 +14,7 @@ Deno.serve(async(req:Request)=>{
  const PUSH=createPush(DB,environment);
  if(path==='push-internal'){if(req.method!=='POST'||!await PUSH.authorized(req.headers.get('x-cine-cron')||''))return Response.json({error:'Não autorizado'},{status:403});return Response.json(await PUSH.run());}
  const requestBody=req.method==='POST'?await req.text():undefined;
- let pushRecord=false;try{pushRecord=path==='record'&&['message','poll','event'].includes(JSON.parse(requestBody||'{}').kind)}catch{}
+ let pushRecord=false;try{pushRecord=(path==='record'&&['message','poll','event'].includes(JSON.parse(requestBody||'{}').kind))||(path==='club-action'&&JSON.parse(requestBody||'{}').action==='weekly-poll')}catch{}
  if(pushRecord||path==='push-test')EdgeRuntime.waitUntil(PUSH.warm().catch(()=>console.warn('Push warm-up unavailable')));
  const backend=createHandler({DB,PUSH,TMDB_TOKEN:req.headers.get('x-cine-tmdb-token')||Deno.env.get('TMDB_TOKEN'),TMDB_API_KEY:req.headers.get('x-cine-tmdb-key')||Deno.env.get('TMDB_API_KEY'),OMDB_KEY:req.headers.get('x-cine-omdb-key')||Deno.env.get('OMDB_KEY')});
  const response=await backend(new Request(origin+'/api/'+path+edgeUrl.search,{method:req.method,headers:req.headers,body:requestBody}));

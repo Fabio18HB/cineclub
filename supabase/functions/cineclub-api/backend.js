@@ -1,3 +1,4 @@
+import {recommendationProfile,selectRecommendations} from './personal-discovery.js';
 import {cinemaCompatibility} from './cinema-taste.js';
 import {communityKinds,visibleCommunityActivity,validateCommunityPost} from './community.js';
 import {genreIdFor,matchesGenre} from './movie-genres.js';
@@ -116,6 +117,35 @@ if(path==='state'){
 const rows=await all('SELECT * FROM records WHERE owner=? OR room IN (SELECT room FROM members WHERE user=?) OR id IN (SELECT room FROM members WHERE user=?) OR (kind=? AND json_extract(data,?)=?) ORDER BY created',user.id,user.id,user.id,'friend','$.to',user.id);
 const people=await all('SELECT id,name,bio FROM users WHERE id!=? LIMIT 200',user.id);const parsed=rows.map(x=>({...x,data:JSON.parse(x.data)}));const hidden=new Map(parsed.filter(r=>r.kind==='chat-hidden'&&r.owner===user.id).map(r=>[r.data.room,r.data.before]));const joinedRooms=new Set(parsed.filter(r=>r.kind==='room'&&r.data.people?.includes(user.id)).map(r=>r.id));const hiddenMessages=new Set(parsed.filter(r=>r.kind==='message-settings'&&r.owner===user.id&&r.data.hidden).map(r=>r.data.target));const visible=parsed.filter(r=>{if((r.kind==='room'&&!joinedRooms.has(r.id))||(r.room&&!joinedRooms.has(r.room)))return false;if(hiddenMessages.has(r.id))return false;if(r.kind==='room'&&hidden.has(r.id))return parsed.some(m=>m.room===r.id&&['message','poll','event','chat-reopen'].includes(m.kind)&&m.created>hidden.get(r.id));return !r.room||!hidden.has(r.room)||r.created>hidden.get(r.room)});return json({records:visible,people});
 }
+if(path==='personal-discovery'){
+ if(req.method!=='GET')return json({error:'Método inválido'},405);
+ const page=Number(url.searchParams.get('page')||1);if(!Number.isInteger(page)||page<1||page>5)return json({error:'Página inválida'},400);
+ if(!(env.TMDB_TOKEN||env.TMDB_API_KEY))return json({error:'Recomendações indisponíveis neste momento.'},503);
+ const rows=(await Promise.all(['mark','review'].map(kind=>all('SELECT * FROM records WHERE owner=? AND kind=?',user.id,kind)))).flat().map(r=>({...r,data:JSON.parse(r.data)})),profile=recommendationProfile(rows,user.id),headers={Authorization:'Bearer '+env.TMDB_TOKEN};
+ const requests=profile.seeds.map(seed=>({path:'movie/'+seed.id+'/recommendations',reason:seed.reason}));
+ const preferred=profile.preferred.slice(0,3).map(([g])=>genreIdFor(g)).filter(Boolean);
+ requests.push({path:preferred.length?'discover/movie':'movie/popular',genres:preferred});let failed=0;
+ const candidates=(await Promise.all(requests.map(async request=>{try{const remote=new URL('https://api.themoviedb.org/3/'+request.path);remote.searchParams.set('language','pt-BR');remote.searchParams.set('page',String(page));remote.searchParams.set('include_adult','false');if(request.genres?.length){remote.searchParams.set('with_genres',request.genres.join('|'));remote.searchParams.set('sort_by','vote_average.desc');remote.searchParams.set('vote_count.gte','150')}const response=await fetch(remote,{headers});if(!response.ok)throw Error('Unavailable');const d=await response.json();return (d.results||[]).map(movie=>({movie,reason:request.reason}))}catch{failed++;return []}}))).flat();
+ if(!candidates.length&&failed===requests.length)return json({error:'Não foi possível consultar sugestões. Tente novamente.'},502);
+ const today=new Date().toISOString().slice(0,10),released=candidates.filter(({movie})=>!movie.release_date||movie.release_date<=today);
+ return json({items:selectRecommendations(released,profile),personalized:profile.hasHistory,partial:failed>0,page});
+}
+if(path==='director-community'){
+ if(req.method!=='POST')return json({error:'Método inválido'},405);
+ const ids=body.ids;if(!Number.isSafeInteger(Number(body.person))||Number(body.person)<=0||typeof body.name!=='string'||body.name.length>120||!Array.isArray(ids)||ids.length>2000||ids.some(id=>!Number.isSafeInteger(id)||id<=0))return json({error:'Filmografia inválida'},400);
+ return json(await db.rpc('cineclub_creator_community',{actor_id:user.id,person_id:String(body.person),person_name:body.name,movie_ids:[...new Set(ids)]}));
+}
+if(path==='club-action'){
+ if(req.method!=='POST')return json({error:'Método inválido'},405);
+ if(typeof body.room!=='string'||body.room.length>100||!['state','add','remove','rate','unrate','weekly-poll'].includes(body.action))return json({error:'Ação inválida'},400);
+ const movie=body.action==='add'?socialMovie(body.movie):null;if(body.action==='add'&&!movie)return json({error:'Filme inválido'},400);
+ if(['remove','rate','unrate'].includes(body.action)&&(!Number.isSafeInteger(Number(body.movieId))||Number(body.movieId)<=0))return json({error:'Filme inválido'},400);
+ if(body.action==='rate'&&(!Number.isInteger(body.rating)||body.rating<1||body.rating>5))return json({error:'Escolha de 1 a 5 estrelas'},400);
+ if(body.action==='weekly-poll'&&(!Array.isArray(body.movieIds)||body.movieIds.length<2||body.movieIds.length>10||new Set(body.movieIds).size!==body.movieIds.length||body.movieIds.some(id=>!Number.isSafeInteger(id)||id<=0)))return json({error:'Escolha de 2 a 10 filmes diferentes da lista do clube.'},400);
+ const result=await db.rpc('cineclub_club',{action:body.action,p:{actor:user.id,room:body.room,movie,movieId:body.movieId,rating:body.rating,movieIds:body.movieIds}});
+ if(result.error)return json({error:result.error==='not_member'?'Você não participa deste clube.':'Esta escolha não está disponível. Atualize o clube e tente novamente.'},result.error==='not_member'?403:400);
+ return json({...result,records:result.records.map(r=>({...r,data:JSON.parse(r.data)}))});
+}
 if(path==='friend-compatibility'){
  if(req.method!=='GET')return json({error:'Método inválido'},405);
  const friend=String(url.searchParams.get('id')||'');if(!friend||friend.length>100||friend===user.id)return json({error:'Escolha um amigo para comparar os gostos.'},400);
@@ -198,7 +228,7 @@ if(path==='message-action'){
  return json({ok:true});
 }
 if(path==='record'){
-const kind=body.kind,data=body.data||{},room=String(body.room||'');if(!['mark','list','follow','review','history','message','poll','vote','event','rsvp','preferences','monthly-ranking','my-ranking','social-preferences','ranking-visibility'].includes(kind))return json({error:'Operação inválida'},400);
+const kind=body.kind,data=body.data||{},room=String(body.room||'');if(!['mark','list','follow','review','history','message','poll','vote','event','rsvp','preferences','monthly-ranking','my-ranking','social-preferences','ranking-visibility','director-sharing'].includes(kind))return json({error:'Operação inválida'},400);
 if(kind==='list'){
  const name=cleanListName(data.name);if(!name||name.length>80)return json({error:'Escolha um nome de 1 a 80 caracteres para a lista.'},400);
  if(room)return json({error:'As listas pertencem ao seu perfil.'},400);
@@ -208,6 +238,7 @@ if(kind==='list'){
  data.name=name;
 }
 if(kind==='social-preferences'&&(room||['activity','watchlist','ranking','reviews'].some(key=>typeof data[key]!=='boolean')||Object.keys(data).some(key=>!['activity','watchlist','ranking','reviews'].includes(key))))return json({error:'Preferências de compartilhamento inválidas'},400);
+if(kind==='director-sharing'&&(room||typeof data.friends!=='boolean'||Object.keys(data).some(key=>key!=='friends')))return json({error:'Compartilhamento de diretores inválido'},400);
 if(kind==='ranking-visibility'&&(room||typeof data.public!=='boolean'||Object.keys(data).some(key=>key!=='public')))return json({error:'Visibilidade do ranking inválida'},400);
 if(kind==='my-ranking')delete data.communityUpdatedAt;
 if(kind==='my-ranking'&&room)return json({error:'O ranking pessoal não pertence a uma conversa'},400);
@@ -215,7 +246,7 @@ if(kind==='monthly-ranking'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(data.month||''))ret
 if(['monthly-ranking','my-ranking'].includes(kind)&&(!Array.isArray(data.movies)||data.movies.length>10||data.movies.some(m=>!Number.isSafeInteger(m.id)||m.id<=0||typeof m.title!=='string')||new Set(data.movies.map(m=>m.id)).size!==data.movies.length))return json({error:'Ranking inválido. Escolha até 10 filmes diferentes.'},400);
 // Movie collections are not subject to the small chat/review payload limit.
 if(kind!=='list'&&JSON.stringify(data).length>12000)return json({error:'Conteúdo muito longo'},400);
-if(['message','poll','vote','event','rsvp'].includes(kind)){const [membership,conversation]=await Promise.all([one('SELECT id FROM members WHERE room=? AND user=?',room,user.id),one('SELECT * FROM records WHERE id=? AND kind=?',room,'room')]);if(!membership)return json({error:'Você não participa desta conversa'},403);if(!conversation)return json({error:'Conversa indisponível'},403);const participants=JSON.parse(conversation.data);if(participants.private&&await isBlocked(participants.people.find(p=>p!==user.id)))return json({error:'Não é possível enviar mensagens nesta conversa. Há um bloqueio ativo.'},403);if(['vote','rsvp'].includes(kind)){const target=await one('SELECT * FROM records WHERE id=? AND room=? AND kind=?',data.target,room,kind==='vote'?'poll':'event');if(!target)return json({error:'Item inválido'},400);if(kind==='vote'&&!JSON.parse(target.data).options.includes(data.option))return json({error:'Opção inválida'},400);await run('DELETE FROM records WHERE owner=? AND kind=? AND room=? AND json_extract(data,?)=?',user.id,kind,room,'$.target',data.target);}}
+if(['message','poll','vote','event','rsvp'].includes(kind)){const [membership,conversation]=await Promise.all([one('SELECT id FROM members WHERE room=? AND user=?',room,user.id),one('SELECT * FROM records WHERE id=? AND kind=?',room,'room')]);if(!membership)return json({error:'Você não participa desta conversa'},403);if(!conversation)return json({error:'Conversa indisponível'},403);const participants=JSON.parse(conversation.data);if(kind==='message'&&data.clubDiscussion){const movie=socialMovie(data.movie);if(data.clubDiscussion!==true||participants.private||!movie)return json({error:'Debate inválido'},400);data.movie=movie;}if(participants.private&&await isBlocked(participants.people.find(p=>p!==user.id)))return json({error:'Não é possível enviar mensagens nesta conversa. Há um bloqueio ativo.'},403);if(['vote','rsvp'].includes(kind)){const target=await one('SELECT * FROM records WHERE id=? AND room=? AND kind=?',data.target,room,kind==='vote'?'poll':'event');if(!target)return json({error:'Item inválido'},400);if(kind==='vote'&&!JSON.parse(target.data).options.includes(data.option))return json({error:'Opção inválida'},400);await run('DELETE FROM records WHERE owner=? AND kind=? AND room=? AND json_extract(data,?)=?',user.id,kind,room,'$.target',data.target);}}
 if(kind==='message'&&data.reply){
  let original=null;for(const type of ['message','poll','event']){original=await one('SELECT * FROM records WHERE id=? AND room=? AND kind=?',String(data.reply.id||''),room,type);if(original)break}
  if(!original)return json({error:'A mensagem respondida não está disponível nesta conversa.'},400);
