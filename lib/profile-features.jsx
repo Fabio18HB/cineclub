@@ -8,7 +8,7 @@ export function Avatar({person,className='avatar',fallback='initial'}){
  const image=person?.avatar??remote;
  return <span className={className+' photo-avatar'}>{image?<img src={image} alt={'Foto de '+person?.name}/>:fallback==='brand'?<img src="/brand/cinectra-icon-v2.webp" alt=""/>:person?.name?.[0]?.toUpperCase()||'?'}</span>;
 }
-export function ProfileMenuButton({user,onClick}){return <button type="button" className={'avatar small '+(user?'profile-menu-button':'')} aria-label={user?'Abrir meu perfil':'Entrar na conta'} onClick={onClick}>{user?<Avatar person={user} className="topbar-profile-avatar" fallback="brand"/>:'Entrar'}</button>}
+export function ProfileMenuButton({user,onClick,sessionStatus,onRetry}){if(sessionStatus==='checking')return <span className="avatar small session-avatar-placeholder" aria-label="Verificando sua conta"><Avatar fallback="brand" className="topbar-profile-avatar"/></span>;if(sessionStatus==='error')return <button className="text-button" onClick={onRetry}>Reconectar conta</button>;return <button type="button" className={'avatar small '+(user?'profile-menu-button':'')} aria-label={user?'Abrir meu perfil':'Entrar na conta'} onClick={onClick}>{user?<Avatar person={user} className="topbar-profile-avatar" fallback="brand"/>:'Entrar'}</button>}
 import {cropRectangle,clamp} from './image-crop';
 export function ProfilePhoto({image,notify,banner=false,onChange}){
  const [photo,setPhoto]=useState(image),[loading,setLoading]=useState(false),[draft,setDraft]=useState(null),[zoom,setZoom]=useState(1),[position,setPosition]=useState({x:0,y:0});

@@ -13,6 +13,9 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <head>
+        <link rel="preconnect" href="https://image.tmdb.org"/>
+        <script dangerouslySetInnerHTML={{__html:"window.__cinectraStartupSession=fetch('/api/me',{cache:'no-store',credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error('Não foi possível verificar sua conta.');return r.json()});window.__cinectraStartupSession.catch(function(){});"}}/>
+
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials"/>
         <meta name="theme-color" content="#122939"/>
         <meta name="apple-mobile-web-app-capable" content="yes"/>

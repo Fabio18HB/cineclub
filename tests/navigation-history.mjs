@@ -6,7 +6,7 @@ globalThis.window={addEventListener(_,fn){listeners.push(fn)},removeEventListene
 globalThis.__historyHarness={useRef(value){const i=cursor++;return refs[i]??(refs[i]={current:value})},useEffect(fn,deps){const i=effectCursor++,prev=effects[i];if(!prev||deps.some((d,j)=>d!==prev[j])){effects[i]=deps;pending.push(()=>{cleanup[i]?.();cleanup[i]=fn()})}}};
 const source=readFileSync('lib/navigation-history.js','utf8').replace("import {useEffect,useRef} from 'react';","const {useEffect,useRef}=globalThis.__historyHarness;");
 const {useNavigationHistory,navigateBack}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
-function render(v){cursor=0;effectCursor=0;useNavigationHistory(v,s=>restored=s);const queue=pending;pending=[];queue.forEach(fn=>fn())}
+function render(v,normalizer){cursor=0;effectCursor=0;useNavigationHistory(v,s=>restored=s,'app',normalizer);const queue=pending;pending=[];queue.forEach(fn=>fn())}
 const home={page:'explore',movie:null,modal:null,query:''};render(home);assert.equal(entries.length,1);
 const catalog={...home,page:'catalog'};render(catalog);assert.equal(entries.length,2);render({...catalog,query:'Matrix'});assert.equal(entries.length,2);
 const movie={...catalog,query:'Matrix',movie:{id:603,title:'Carregando'}};render(movie);assert.equal(entries.length,3);render({...movie,movie:{id:603,title:'Matrix'}});assert.equal(entries.length,3,'movie metadata must not create phantom Back steps');
@@ -32,3 +32,6 @@ render(home);assert.equal(restored.page,'settings');render(restored);assert.equa
 Object.defineProperty(window,'sessionStorage',{get(){throw Error('Storage blocked')},configurable:true});
 render({...home,page:'catalog'});assert.equal(entries.at(-1).cineclub.app.page,'catalog');
 console.log('PASS: previous page, modal/movie return, browser Back, preserved search, no duplicate history on metadata or popstate, root fallback, refresh restoration without extra history, session recovery and unavailable storage.');
+
+const {restoreConversationBack,CONVERSATION_INDEX}=await import('../lib/conversation-navigation.js');
+render({...home,page:'club',room:'private',account:'me'},restoreConversationBack);const beforeBack=entries.length;history.back();assert.equal(restored.page,'club');assert.equal(restored.room,CONVERSATION_INDEX);render(restored,restoreConversationBack);assert.equal(entries.length,beforeBack,'normalizing Back replaces its target without adding a new conversation step');assert.equal(history.state.cineclub.app.room,CONVERSATION_INDEX);

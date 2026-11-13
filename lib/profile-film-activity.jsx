@@ -1,0 +1,9 @@
+'use client';
+import {useState,useEffect} from 'react';
+import {Clock,Eye,Star,ChevronDown} from 'lucide-react';
+import {profileFilmActivity} from './profile-film-activity.js';
+export function ProfileFilmActivity({records,owner,movieCard,filter='recent',onFilter}){
+ const [limit,setLimit]=useState(12),items=profileFilmActivity(records,owner,filter);
+ useEffect(()=>setLimit(12),[filter,owner]);
+ return <section id="profile-film-activity" className="profile-film-activity" aria-label="Seu histórico de filmes"><header><div><span className="eyebrow">SUAS ÚLTIMAS SESSÕES</span><h2>Seu histórico de filmes</h2><p>Veja o que você marcou como visto ou avaliou por último.</p></div><label className="profile-activity-filter"><Clock size={16}/><select aria-label="Filtrar histórico de filmes" value={filter} onChange={e=>onFilter(e.target.value)}><option value="recent">Atividade mais recente</option><option value="watched">Últimos marcados como vistos</option><option value="reviewed">Últimos avaliados</option></select><ChevronDown size={16}/></label></header>{items.length?<><div className="movie-grid">{items.slice(0,limit).map((item,i)=><div className="profile-activity-film" key={item.id}>{movieCard(item.movie,i)}<small>{filter==='reviewed'||filter==='recent'&&item.reviewedAt>=item.watchedAt?<Star size={13}/>:<Eye size={13}/>} {filter==='reviewed'||filter==='recent'&&item.reviewedAt>=item.watchedAt?'Avaliado':'Marcado como visto'} · {new Date(item.at).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</small></div>)}</div>{items.length>limit&&<button className="secondary" onClick={()=>setLimit(n=>n+12)}>Ver mais filmes</button>}</>:<p className="profile-activity-empty">{filter==='reviewed'?'Suas avaliações aparecerão aqui.':'Os filmes que você marcar como vistos aparecerão aqui.'}</p>}</section>
+}
