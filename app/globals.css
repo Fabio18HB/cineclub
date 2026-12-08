@@ -640,3 +640,16 @@ html,body{overflow-x:hidden;overflow-x:clip}
 @media(max-width:700px){.creator-personal-stats{gap:8px;grid-template-columns:1fr 1fr}.creator-personal-stats>div{padding:13px}.creator-personal-stats>div:last-child{grid-column:1/-1}.creator-personal-stats strong{font-size:1.2rem}.creator-personal-stats span{font-size:.71rem}.passport-people-grid{grid-template-columns:1fr;gap:20px}.creator-favorite-films{grid-template-columns:1fr}.director-sharing{padding:12px;font-size:.78rem}.personal-discovery>.section-heading{flex-direction:column;align-items:stretch}.personal-discovery header button{justify-content:center}.personal-discovery header p{font-size:.78rem}.personal-discovery .eyebrow{font-size:.58rem}.discovery-reason{font-size:.67rem}.conversation-header .conversation-tools{gap:5px}.conversation-tools>button[aria-label="Abrir clube cinematográfico"]{min-width:38px;min-height:38px;padding:8px}.conversation-tools>button[aria-label="Abrir clube cinematográfico"]>span{display:none}}
 .club-panel{padding:18px 18px 30px}.conversation-tools>button[aria-label="Abrir clube cinematográfico"][aria-expanded="true"]{box-shadow:inset 0 0 0 1px var(--green)}@media(max-width:700px){.club-panel{padding:16px 16px 28px}}
 .creator-community{padding:22px}.creator-community>.section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:15px}.creator-community>.section-heading>div{min-width:0}.creator-community>.section-heading>.icon{flex:0 0 32px;width:32px;height:32px;min-width:32px}@media(max-width:700px){.creator-community{padding:18px}.conversation-tools>button[aria-label="Abrir clube cinematográfico"]>span{display:inline;font-size:.75rem}}
+
+/* Dedicated expanded view for the Cinéctra passport map */
+.passport-details-modal{max-width:860px;padding:32px;}
+.passport-details-modal>.eyebrow{display:block;margin:2px 48px 8px 0;font-size:.68rem;letter-spacing:1.2px;color:var(--muted);}
+.passport-details-modal>h2{font-size:1.55rem;line-height:1.25;margin:0 48px 8px 0;}
+.passport-details-intro{font-size:.88rem;color:var(--muted);margin:0 0 20px;}
+.passport-details-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 24px;}
+.passport-details-summary>div{display:grid;gap:4px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);}
+.passport-details-summary strong{font-size:1.25rem;}
+.passport-details-summary span{font-size:.72rem;color:var(--muted);}
+.passport-details-grid{margin-top:0;gap:24px;}
+.passport-details-grid>section{min-width:0;}
+@media(max-width:640px){.passport-details-overlay{padding:12px;align-items:flex-end;}.passport-details-modal{max-height:88vh;padding:24px 18px 20px;border-radius:16px 16px 10px 10px;}.passport-details-grid{grid-template-columns:1fr;gap:24px;}.passport-details-summary{gap:7px;}.passport-details-summary>div{padding:10px 8px;}.passport-details-summary strong{font-size:1.1rem;}.passport-details-summary span{font-size:.66rem;}}
