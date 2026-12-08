@@ -4,8 +4,8 @@ let cachedApplication:any=null,cachedUntil=0;
 export function createPush(DB:any,env:any){
  const rpc=(operation:string,p:any={})=>DB.rpc('cineclub_push',{operation,p});
  let configPromise:Promise<any>|null=null,serverPromise:Promise<any>|null=null;
- const config=()=>configPromise??=rpc('config');
- const server=()=>serverPromise??=(async()=>{if(cachedApplication&&cachedUntil>Date.now())return cachedApplication;const c=await config();const keys={publicKey:await crypto.subtle.importKey('jwk',c.vapid.publicKey,{name:'ECDSA',namedCurve:'P-256'},true,['verify']),privateKey:await crypto.subtle.importKey('jwk',c.vapid.privateKey,{name:'ECDSA',namedCurve:'P-256'},false,['sign'])};const application=await ApplicationServer.new({contactInformation:'mailto:fabheriq@gmail.com',vapidKeys:keys});cachedApplication=application;cachedUntil=Date.now()+600000;return application;})();
+ const config=()=>{if(!configPromise)configPromise=rpc('config').catch(error=>{configPromise=null;throw error});return configPromise};
+ const server=async()=>{if(cachedApplication&&cachedUntil>Date.now())return cachedApplication;if(cachedUntil&&cachedUntil<=Date.now()){cachedApplication=null;serverPromise=null;}if(!serverPromise)serverPromise=(async()=>{const c=await config();const keys={publicKey:await crypto.subtle.importKey('jwk',c.vapid.publicKey,{name:'ECDSA',namedCurve:'P-256'},true,['verify']),privateKey:await crypto.subtle.importKey('jwk',c.vapid.privateKey,{name:'ECDSA',namedCurve:'P-256'},false,['sign'])};return ApplicationServer.new({contactInformation:'mailto:fabheriq@gmail.com',vapidKeys:keys});})().then(application=>{cachedApplication=application;cachedUntil=Date.now()+600000;return application}).catch(error=>{serverPromise=null;configPromise=null;throw error});return serverPromise;};
  async function flush(){
   const jobs=await rpc('claim');let delivered=0,failed=0,index=0;
   async function deliver(job:any){let retry=false;
